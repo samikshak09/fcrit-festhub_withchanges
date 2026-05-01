@@ -1,0 +1,130 @@
+{% extends 'admin/base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Revenue highlight -->
+<div class="card" style="margin-bottom:24px;padding:28px;background:linear-gradient(135deg,#0F0F0F,#1a1a2e);color:#fff;border:none">
+    <div style="font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,0.5);margin-bottom:8px">Total Revenue Collected</div>
+    <div style="font-family:'Syne',sans-serif;font-size:48px;font-weight:800;color:var(--accent)">₹{{ '%.0f'|format(revenue) }}</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px">From completed registrations only</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
+    <!-- Daily Registrations Chart -->
+    <div class="card">
+        <div class="card-header" style="padding:20px 24px 0">
+            <div class="card-title">Daily Registrations (Last 30 Days)</div>
+        </div>
+        <div class="card-body">
+            <canvas id="dailyChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <!-- Category Registrations -->
+    <div class="card">
+        <div class="card-header" style="padding:20px 24px 0">
+            <div class="card-title">Registrations by Category</div>
+        </div>
+        <div class="card-body">
+            <canvas id="catChart" height="220"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Department Stats -->
+<div class="card">
+    <div class="card-header" style="padding:20px 24px 0">
+        <div class="card-title">Participation by Department</div>
+    </div>
+    <div class="card-body">
+        {% if dept_stats %}
+        {% set max_count = dept_stats[0].reg_count if dept_stats else 1 %}
+        {% for dept in dept_stats %}
+        {% set pct = ((dept.reg_count / (max_count or 1) * 100)|int) %}
+        <div style="margin-bottom:16px">
+            <div class="flex justify-between" style="margin-bottom:6px">
+                <span style="font-size:13px;font-weight:600">{{ dept.department }}</span>
+                <span style="font-size:13px;color:var(--text-muted)">{{ dept.reg_count }} registrations</span>
+            </div>
+            <div style="background:var(--bg);border-radius:20px;height:8px;overflow:hidden">
+                <div style="width:{{ pct }}%;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:20px;transition:width 0.5s ease"></div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state"><i class="fas fa-chart-bar"></i><p>No department data yet</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Daily registrations line chart
+const dailyData = {{ daily_registrations | tojson }};
+const labels = dailyData.map(d => {
+    const dt = new Date(d.reg_date);
+    return dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+});
+const counts = dailyData.map(d => d.count);
+
+new Chart(document.getElementById('dailyChart'), {
+    type: 'line',
+    data: {
+        labels,
+        datasets: [{
+            label: 'Registrations',
+            data: counts,
+            borderColor: '#FF6B2B',
+            backgroundColor: 'rgba(255,107,43,0.08)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#FF6B2B',
+            pointRadius: 4,
+        }]
+    },
+    options: {
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 11 } } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { family: 'DM Sans', size: 11 }, stepSize: 1 }, beginAtZero: true }
+        },
+        responsive: true,
+    }
+});
+
+// Category bar chart
+const catData = {{ category_registrations | tojson }};
+const catLabels = catData.map(d => d.category);
+const catCounts = catData.map(d => d.count);
+const colors = ['#FF6B2B','#10B981','#3B82F6','#8B5CF6','#FFB800'];
+
+new Chart(document.getElementById('catChart'), {
+    type: 'bar',
+    data: {
+        labels: catLabels,
+        datasets: [{
+            label: 'Registrations',
+            data: catCounts,
+            backgroundColor: colors,
+            borderRadius: 8,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { display: false }, ticks: { font: { family: 'DM Sans', size: 12 } } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { family: 'DM Sans', size: 12 }, stepSize: 1 }, beginAtZero: true }
+        },
+        responsive: true,
+    }
+});
+</script>
+{% endblock %}

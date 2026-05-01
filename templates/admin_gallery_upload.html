@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Gallery Images - FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-container {
+        max-width: 800px;
+        margin: 3rem auto;
+        background: white;
+        padding: 3rem;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .upload-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .upload-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 2.5rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, #FF6B35 0%, #F7B32B 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+    }
+
+    .upload-zone {
+        border: 3px dashed #FF6B35;
+        border-radius: 15px;
+        padding: 3rem 2rem;
+        text-align: center;
+        background: #fff9f5;
+        margin-bottom: 2rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .upload-zone:hover {
+        border-color: #e55a2b;
+        background: #fff5ef;
+    }
+
+    .upload-zone.dragover {
+        background: #ffe8db;
+        border-color: #e55a2b;
+    }
+
+    .upload-icon {
+        font-size: 4rem;
+        color: #FF6B35;
+        margin-bottom: 1rem;
+    }
+
+    .upload-text {
+        font-size: 1.1rem;
+        color: #666;
+        margin-bottom: 0.5rem;
+    }
+
+    .upload-hint {
+        font-size: 0.9rem;
+        color: #999;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #FF6B35;
+    }
+
+    .btn-upload {
+        background: linear-gradient(135deg, #FF6B35 0%, #F7B32B 100%);
+        color: white;
+        border: none;
+        padding: 1rem 3rem;
+        border-radius: 50px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+        transition: all 0.3s ease;
+    }
+
+    .btn-upload:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+    }
+
+    .preview-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+    }
+
+    .preview-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+    }
+
+    .preview-remove {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(255, 0, 0, 0.8);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .preview-remove:hover {
+        background: rgba(255, 0, 0, 1);
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #FF6B35;
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 2rem;
+    }
+
+    .back-link:hover {
+        color: #e55a2b;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 3rem;">
+    <a href="{{ url_for('gallery') }}" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Gallery
+    </a>
+
+    <div class="upload-container">
+        <div class="upload-header">
+            <h1 class="upload-title">Upload Gallery Images</h1>
+            <p style="color: #6c757d;">Add beautiful memories to your event gallery</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div class="upload-text">Click to browse or drag & drop images here</div>
+                <div class="upload-hint">Supports: JPG, PNG, GIF, WEBP (Max 16MB per file)</div>
+                <input type="file" id="fileInput" name="images" multiple accept="image/*" style="display: none;">
+            </div>
+
+            <div id="previewContainer" class="preview-container"></div>
+
+            <div class="form-group">
+                <label class="form-label">Caption (Optional)</label>
+                <input type="text" name="caption" class="form-control" placeholder="e.g., Etamax Rhythm 2025">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Event (Optional)</label>
+                <select name="event_id" class="form-control">
+                    <option value="">-- Select Event --</option>
+                    {% for event in events %}
+                    <option value="{{ event.id }}">{{ event.event_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn-upload">
+                <i class="fas fa-upload"></i> Upload Images
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const previewContainer = document.getElementById('previewContainer');
+let selectedFiles = [];
+
+// Handle file selection
+fileInput.addEventListener('change', function(e) {
+    handleFiles(e.target.files);
+});
+
+// Drag and drop
+uploadZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+});
+
+uploadZone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+});
+
+uploadZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(files) {
+    selectedFiles = Array.from(files);
+    displayPreviews();
+}
+
+function displayPreviews() {
+    previewContainer.innerHTML = '';
+    
+    selectedFiles.forEach((file, index) => {
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.innerHTML = `
+                    <img src="${e.target.result}" alt="${file.name}">
+                    <button type="button" class="preview-remove" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                previewContainer.appendChild(previewItem);
+            };
+            
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    // Update file input
+    const dataTransfer = new DataTransfer();
+    selectedFiles.forEach(file => dataTransfer.items.add(file));
+    fileInput.files = dataTransfer.files;
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    displayPreviews();
+}
+
+// Prevent default drag behavior on document
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    document.body.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+</script>
+{% endblock %}

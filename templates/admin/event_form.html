@@ -1,0 +1,115 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ action }} Event{% endblock %}
+{% block page_title %}{{ action }} Event{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('admin_events') }}" class="topbar-btn btn-ghost">
+    <i class="fas fa-arrow-left"></i> Back to Events
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:800px">
+<div class="card">
+    <div class="card-header" style="padding:24px">
+        <div class="card-title">{{ action }} Event Details</div>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="form-group">
+                <label class="form-label">Event Name *</label>
+                <input type="text" name="event_name" class="form-control" required
+                       value="{{ event.event_name if event else '' }}" placeholder="e.g. CodeFest 2025">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" placeholder="Describe the event…">{{ event.description if event else '' }}</textarea>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Category *</label>
+                    <select name="category" class="form-control" required>
+                        {% for cat in ['Technical','Cultural','Sports','Workshop','Other'] %}
+                        <option value="{{ cat }}" {% if event and event.category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% if event %}
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        {% for s in ['open','closed','cancelled'] %}
+                        <option value="{{ s }}" {% if event.status == s %}selected{% endif %}>{{ s | capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Event Date *</label>
+                    <input type="date" name="event_date" class="form-control" required
+                           value="{{ event.event_date.strftime('%Y-%m-%d') if event and event.event_date else '' }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Event Time *</label>
+                    <input type="time" name="event_time" class="form-control" required
+                           value="{{ event.event_time if event else '' }}">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Location *</label>
+                <input type="text" name="location" class="form-control" required
+                       value="{{ event.location if event else '' }}" placeholder="e.g. Computer Lab A-301">
+            </div>
+
+            <div class="form-grid cols-3">
+                <div class="form-group">
+                    <label class="form-label">Max Participants *</label>
+                    <input type="number" name="max_participants" class="form-control" required min="1"
+                           value="{{ event.max_participants if event else 100 }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registration Fee (₹)</label>
+                    <input type="number" name="registration_fee" class="form-control" min="0" step="0.01"
+                           value="{{ event.registration_fee if event else 0 }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="visibility:hidden">x</label>
+                    <div style="padding:11px 14px;background:rgba(255,184,0,0.08);border-radius:10px;font-size:13px;color:#92400E">
+                        <i class="fas fa-info-circle"></i> 0 = Free event
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Min Team Size</label>
+                    <input type="number" name="team_size_min" class="form-control" min="1"
+                           value="{{ event.team_size_min if event else 1 }}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Team Size</label>
+                    <input type="number" name="team_size_max" class="form-control" min="1"
+                           value="{{ event.team_size_max if event else 1 }}">
+                </div>
+            </div>
+
+            <div class="flex gap-3" style="margin-top:8px">
+                <button type="submit" class="topbar-btn btn-primary" style="padding:12px 28px;font-size:15px">
+                    <i class="fas fa-{% if action == 'Create' %}plus{% else %}floppy-disk{% endif %}"></i>
+                    {{ action }} Event
+                </button>
+                <a href="{{ url_for('admin_events') }}" class="topbar-btn btn-ghost" style="padding:12px 28px;font-size:15px">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+{% block title %}Payment - FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .payment-container {
+        max-width: 600px;
+        margin: 3rem auto;
+    }
+
+    .payment-card {
+        background: white;
+        border-radius: 30px;
+        padding: 3rem;
+        box-shadow: var(--shadow-lg);
+        animation: fadeInUp 0.5s ease;
+        border: 1.5px solid #F0F0E8;
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .payment-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .payment-icon {
+        width: 80px; height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #FF5555, #FF7777);
+        color: white;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 1.5rem;
+        box-shadow: 0 8px 20px rgba(255,85,85,.3);
+    }
+
+    .payment-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem; font-weight: 900;
+        margin-bottom: 0.5rem;
+        color: #1A1A2E;
+    }
+
+    .payment-subtitle {
+        color: #666;
+        font-weight: 500;
+        font-size: 0.95rem;
+    }
+
+    .order-summary {
+        background: #FFF5F5;
+        border: 1.5px solid #FFE0E0;
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .summary-title {
+        font-weight: 800;
+        font-size: 1.1rem;
+        margin-bottom: 1.5rem;
+        color: #1A1A2E;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .summary-title i { color: #FF5555; }
+
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.9rem 0;
+        border-bottom: 1px solid #FFE8E8;
+    }
+    .summary-item:last-child { border-bottom: none; }
+
+    .summary-label {
+        color: #666;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .summary-value {
+        font-weight: 700;
+        color: #1A1A2E;
+        font-size: 0.95rem;
+    }
+
+    .total-amount {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #FF5555, #FF7777);
+        color: white;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        box-shadow: 0 6px 16px rgba(255,85,85,.25);
+    }
+
+    .total-label {
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .total-value {
+        font-size: 2rem;
+        font-weight: 900;
+        font-family: 'Playfair Display', serif;
+    }
+
+    .payment-methods { margin-bottom: 2rem; }
+
+    .method-title {
+        font-weight: 800;
+        margin-bottom: 1rem;
+        color: #1A1A2E;
+        font-size: 1rem;
+    }
+
+    .payment-btn {
+        width: 100%;
+        padding: 1.2rem;
+        border-radius: 15px;
+        border: none;
+        background: linear-gradient(135deg, #FF5555, #FF7777);
+        color: white;
+        font-weight: 700;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-family: 'Outfit', sans-serif;
+        box-shadow: 0 6px 16px rgba(255,85,85,.25);
+    }
+
+    .payment-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(255,85,85,.35);
+    }
+
+    .payment-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .secure-badge {
+        text-align: center;
+        margin-top: 1.5rem;
+        color: #666;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .secure-badge i {
+        color: #06D6A0;
+        margin-right: 0.3rem;
+    }
+
+    .spinner {
+        display: inline-block;
+        width: 20px; height: 20px;
+        border: 3px solid rgba(255,255,255,.3);
+        border-radius: 50%;
+        border-top-color: white;
+        animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="payment-container">
+    <div class="payment-card">
+
+        <div class="payment-header">
+            <div class="payment-icon">
+                <i class="fas fa-credit-card"></i>
+            </div>
+            <h1 class="payment-title">Complete Payment</h1>
+            <p class="payment-subtitle">Secure checkout powered by Stripe</p>
+        </div>
+
+        <div class="order-summary">
+            <div class="summary-title">
+                <i class="fas fa-receipt"></i> Order Summary
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Event</span>
+                <span class="summary-value">{{ registration.event_name }}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Team Size</span>
+                <span class="summary-value">{{ registration.team_size }} member{% if registration.team_size > 1 %}s{% endif %}</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">Registration Fee</span>
+                <span class="summary-value">₹{{ registration.amount }}</span>
+            </div>
+        </div>
+
+        <div class="total-amount">
+            <span class="total-label">Total Amount</span>
+            <span class="total-value">₹{{ registration.amount }}</span>
+        </div>
+
+        <div class="payment-methods">
+            <div class="method-title">Payment Method</div>
+            <button id="checkoutButton" class="payment-btn">
+                <i class="fas fa-lock"></i> Pay with Stripe
+            </button>
+        </div>
+
+        <div class="secure-badge">
+            <i class="fas fa-shield-alt"></i>
+            Your payment information is secure and encrypted
+        </div>
+    </div>
+</div>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    const stripe = Stripe('{{ stripe_publishable_key }}');
+    const checkoutButton = document.getElementById('checkoutButton');
+
+    checkoutButton.addEventListener('click', async () => {
+        checkoutButton.disabled = true;
+        checkoutButton.innerHTML = '<span class="spinner"></span> Processing...';
+        try {
+            const response = await fetch('{{ url_for("create_checkout_session") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+            });
+            const session = await response.json();
+            if (session.error) throw new Error(session.error);
+            const result = await stripe.redirectToCheckout({ sessionId: session.id });
+            if (result.error) throw new Error(result.error.message);
+        } catch (error) {
+            alert('Payment failed: ' + error.message);
+            checkoutButton.disabled = false;
+            checkoutButton.innerHTML = '<i class="fas fa-lock"></i> Pay with Stripe';
+        }
+    });
+</script>
+{% endblock %}

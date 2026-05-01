@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | FestHub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: #F5F5F7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .page-logo {
+            position: fixed;
+            top: 24px; left: 32px;
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            color: #FF5555;
+            letter-spacing: -0.5px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 48px 44px;
+            width: 100%;
+            max-width: 460px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.08);
+        }
+
+        /* ── Role Toggle ────────────────────────────────────── */
+        .role-toggle {
+            display: flex;
+            background: #F3F4F6;
+            border-radius: 14px;
+            padding: 4px;
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .role-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: none;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            color: #6B7280;
+            transition: all 0.25s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .role-btn.active { color: #fff; }
+        .role-btn.active.user-btn { color: #FF5555; }
+
+        .toggle-slider {
+            position: absolute;
+            top: 4px; left: 4px;
+            height: calc(100% - 8px);
+            width: calc(50% - 4px);
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .toggle-slider.admin { transform: translateX(100%); background: linear-gradient(135deg, #FF5555, #FF7777); }
+
+        .role-btn.active.admin-btn { color: #fff; }
+
+        /* ── Header ─────────────────────────────────────────── */
+        .form-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .form-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 30px;
+            font-weight: 800;
+            color: #FF5555;
+            margin-bottom: 6px;
+            transition: all 0.3s;
+        }
+
+        .form-subtitle {
+            font-size: 14px;
+            color: #9CA3AF;
+        }
+
+        /* ── Flash Messages ──────────────────────────────────── */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .alert-success { background:rgba(16,185,129,0.1);  color:#059669; }
+        .alert-danger  { background:rgba(239,68,68,0.1);   color:#DC2626; }
+        .alert-warning { background:rgba(255,184,0,0.1);   color:#92400E; }
+        .alert-info    { background:rgba(59,130,246,0.1);  color:#2563EB; }
+
+        /* ── Form Fields ─────────────────────────────────────── */
+        .form-group { margin-bottom: 20px; }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px; top: 50%;
+            transform: translateY(-50%);
+            color: #9CA3AF;
+            font-size: 14px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 13px 14px 13px 44px;
+            background: #F3F4F6;
+            border: 1.5px solid transparent;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            color: #1F2937;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            background: #fff;
+            border-color: #FF5555;
+            box-shadow: 0 0 0 3px rgba(255,85,85,0.12);
+        }
+
+        /* ── Submit Button ───────────────────────────────────── */
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #FF5555, #FF7777);
+            color: #fff;
+            margin-top: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(255,85,85,0.35);
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(255,85,85,0.45);
+        }
+
+        .submit-btn.admin-btn-style {
+            background: linear-gradient(135deg, #0F0F0F, #2d2d2d);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .submit-btn.admin-btn-style:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+
+        /* ── Footer ─────────────────────────────────────────── */
+        .divider {
+            display: flex; align-items: center; gap: 12px;
+            margin: 24px 0; color: #D1D5DB; font-size: 13px;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px; background: #E5E7EB;
+        }
+
+        .signup-link {
+            text-align: center;
+            font-size: 14px;
+            color: #6B7280;
+        }
+
+        .signup-link a {
+            color: #FF5555;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .feature-pills {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            margin-top: 20px;
+        }
+
+        .pill {
+            display: flex; align-items: center; gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255,85,85,0.08);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #FF5555;
+        }
+
+        .admin-notice {
+            display: none;
+            background: rgba(255,85,85,0.06);
+            border: 1px solid rgba(255,85,85,0.15);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: #CC2222;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        body.admin-mode .form-control:focus {
+            border-color: #FF5555;
+            box-shadow: 0 0 0 3px rgba(15,15,15,0.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-logo">FestHub</div>
+
+    <div class="card">
+        <!-- Role Toggle -->
+        <div class="role-toggle" id="roleToggle">
+            <div class="toggle-slider" id="toggleSlider"></div>
+            <button class="role-btn user-btn active" id="userBtn" onclick="setMode('user')">
+                <i class="fas fa-user"></i> Student
+            </button>
+            <button class="role-btn admin-btn" id="adminBtn" onclick="setMode('admin')">
+                <i class="fas fa-shield-halved"></i> Admin
+            </button>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }}">
+            <i class="fas fa-{% if cat == 'success' %}check-circle{% elif cat == 'danger' %}circle-xmark{% else %}info-circle{% endif %}"></i>
+            {{ msg }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <!-- Admin notice -->
+        <div class="admin-notice" id="adminNotice">
+            <i class="fas fa-shield-halved"></i>
+            Admin access only. Your account must have admin privileges.
+        </div>
+
+        <!-- Header -->
+        <div class="form-header">
+            <div class="form-title" id="formTitle">Welcome Back!</div>
+            <div class="form-subtitle" id="formSubtitle">Sign in to access your events</div>
+        </div>
+
+        <!-- Form -->
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <div class="input-wrap">
+                    <i class="fas fa-envelope input-icon"></i>
+                    <input type="email" name="email" class="form-control" placeholder="you@fcrit.ac.in" required autocomplete="email">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-wrap">
+                    <i class="fas fa-lock input-icon"></i>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <i class="fas fa-right-to-bracket"></i>
+                <span id="submitText">Sign In</span>
+            </button>
+        </form>
+
+        <div id="userFooter">
+            <div class="divider">New to FestHub?</div>
+            <div class="signup-link">
+                Don't have an account? <a href="{{ url_for('signup') }}">Create Account</a>
+            </div>
+            <div class="feature-pills">
+                <div class="pill"><i class="fas fa-calendar-check"></i> Easy Registration</div>
+                <div class="pill"><i class="fas fa-qrcode"></i> QR Attendance</div>
+                <div class="pill"><i class="fas fa-award"></i> Digital Certificates</div>
+                <div class="pill"><i class="fas fa-trophy"></i> Earn Points</div>
+            </div>
+        </div>
+
+        <div id="adminFooter" style="display:none;text-align:center;margin-top:20px">
+            <div style="font-size:13px;color:#9CA3AF">
+                <i class="fas fa-lock"></i> Secure admin portal — authorised personnel only
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setMode(mode) {
+            const isAdmin = mode === 'admin';
+            const slider    = document.getElementById('toggleSlider');
+            const userBtn   = document.getElementById('userBtn');
+            const adminBtn  = document.getElementById('adminBtn');
+            const title     = document.getElementById('formTitle');
+            const subtitle  = document.getElementById('formSubtitle');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitTxt = document.getElementById('submitText');
+            const adminNotice = document.getElementById('adminNotice');
+            const userFooter  = document.getElementById('userFooter');
+            const adminFooter = document.getElementById('adminFooter');
+
+            if (isAdmin) {
+                slider.classList.add('admin');
+                userBtn.classList.remove('active');
+                adminBtn.classList.add('active');
+                title.textContent = 'Admin Login';
+                subtitle.textContent = 'Access the admin control panel';
+                submitBtn.classList.add('admin-btn-style');
+                submitTxt.textContent = 'Sign In as Admin';
+                adminNotice.style.display = 'block';
+                userFooter.style.display = 'none';
+                adminFooter.style.display = 'block';
+            } else {
+                slider.classList.remove('admin');
+                userBtn.classList.add('active');
+                adminBtn.classList.remove('active');
+                title.textContent = 'Welcome Back!';
+                subtitle.textContent = 'Sign in to access your events';
+                submitBtn.classList.remove('admin-btn-style');
+                submitTxt.textContent = 'Sign In';
+                adminNotice.style.display = 'none';
+                userFooter.style.display = 'block';
+                adminFooter.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

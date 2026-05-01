@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FCRIT FestHub{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary:         #FF5555;
+            --primary-dark:    #E83E3E;
+            --primary-light:   #FF7777;
+            --bg:              #F7F8F0;
+            --bg-dark:         #EDEEE6;
+            --white:           #FFFFFF;
+            --dark:            #1A1A2E;
+            --text-muted:      #6B7280;
+            --success:         #06D6A0;
+            --warning:         #FFB703;
+            --danger:          #EF476F;
+            --gradient-main:   linear-gradient(135deg, #FF5555 0%, #FF7777 100%);
+            --gradient-warm:   linear-gradient(135deg, #FF5555 0%, #FFB703 100%);
+            --shadow:          0 10px 40px rgba(0,0,0,0.08);
+            --shadow-lg:       0 20px 60px rgba(0,0,0,0.12);
+            --shadow-red:      0 10px 30px rgba(255,85,85,0.25);
+            --radius:          20px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ── Navbar ─────────────────────────────────────────── */
+        .navbar {
+            background: var(--white);
+            padding: 1rem 0;
+            box-shadow: 0 2px 20px rgba(255,85,85,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-decoration: none;
+            letter-spacing: -1px;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 1.8rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: all 0.3s;
+            position: relative;
+            padding: 0.5rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: .95rem;
+        }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 0; height: 2px;
+            background: var(--gradient-main);
+            transition: width 0.3s;
+        }
+        .nav-link:hover::after,
+        .nav-link.active::after { width: 100%; }
+        .nav-link.active { color: var(--primary); }
+
+        .user-btn {
+            background: var(--gradient-main);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            font-size: .9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+        .user-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-red);
+        }
+
+        .mobile-menu-toggle {
+            display: none;
+            background: var(--gradient-main);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        /* ── Flash Messages ──────────────────────────────────── */
+        .flash-container {
+            max-width: 1400px;
+            margin: 1rem auto;
+            padding: 0 2rem;
+        }
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideIn 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to   { transform: translateY(0);     opacity: 1; }
+        }
+        .alert-success { background: linear-gradient(135deg, #06D6A0, #00B894); color: white; }
+        .alert-danger  { background: var(--gradient-main); color: white; }
+        .alert-warning { background: linear-gradient(135deg, #FFB703, #FFA500); color: white; }
+        .alert-info    { background: linear-gradient(135deg, #FF5555, #FF7777); color: white; }
+
+        /* ── Layout ──────────────────────────────────────────── */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* ── Buttons ─────────────────────────────────────────── */
+        .btn {
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            font-size: .95rem;
+        }
+        .btn-primary {
+            background: var(--gradient-main);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-red);
+            color: white;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        .btn-outline:hover {
+            background: var(--gradient-main);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+
+        /* ── Cards ───────────────────────────────────────────── */
+        .card {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        /* ── Footer ──────────────────────────────────────────── */
+        .footer {
+            background: var(--dark);
+            color: white;
+            padding: 3rem 0 1rem;
+            margin-top: 4rem;
+        }
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            text-align: center;
+        }
+        .footer-brand {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+        .footer-link {
+            color: rgba(255,255,255,0.6);
+            text-decoration: none;
+            transition: color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+        }
+        .footer-link:hover { color: var(--primary); }
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 1rem;
+            margin-top: 2rem;
+            color: rgba(255,255,255,0.4);
+            font-size: .9rem;
+        }
+
+        /* ── Responsive ──────────────────────────────────────── */
+        @media (max-width: 968px) {
+            .mobile-menu-toggle { display: block; }
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 100%; left: 0; right: 0;
+                background: var(--white);
+                flex-direction: column;
+                padding: 1rem 2rem;
+                box-shadow: 0 10px 30px rgba(255,85,85,0.1);
+                gap: 0;
+                border-top: 2px solid var(--primary);
+            }
+            .nav-menu.active { display: flex; }
+            .nav-menu li     { width: 100%; padding: .5rem 0; border-bottom: 1px solid var(--bg); }
+            .nav-link        { width: 100%; }
+            .nav-brand       { font-size: 1.5rem; }
+            .container       { padding: 0 1rem; }
+            .user-btn        { width: 100%; justify-content: center; }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('index') }}" class="nav-brand">FestHub</a>
+
+            {% if session.user_id %}
+            <button class="mobile-menu-toggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-home"></i> Dashboard
+                </a></li>
+                <li><a href="{{ url_for('events') }}" class="nav-link {% if request.endpoint == 'events' %}active{% endif %}">
+                    <i class="fas fa-calendar-alt"></i> Events
+                </a></li>
+                <li><a href="{{ url_for('my_registrations') }}" class="nav-link {% if request.endpoint == 'my_registrations' %}active{% endif %}">
+                    <i class="fas fa-clipboard-list"></i> My Registrations
+                </a></li>
+                <li><a href="{{ url_for('certificates') }}" class="nav-link {% if request.endpoint == 'certificates' %}active{% endif %}">
+                    <i class="fas fa-certificate"></i> Certificates
+                </a></li>
+                <li><a href="{{ url_for('gallery') }}" class="nav-link {% if request.endpoint == 'gallery' %}active{% endif %}">
+                    <i class="fas fa-images"></i> Gallery
+                </a></li>
+                <li><a href="{{ url_for('leaderboard') }}" class="nav-link {% if request.endpoint == 'leaderboard' %}active{% endif %}">
+                    <i class="fas fa-trophy"></i> Leaderboard
+                </a></li>
+                <li><a href="{{ url_for('live_scores') }}" class="nav-link {% if request.endpoint == 'live_scores' %}active{% endif %}">
+                    <i class="fas fa-futbol"></i> Live Scores
+                </a></li>
+                <li><a href="{{ url_for('my_calendar') }}" class="nav-link {% if request.endpoint == 'my_calendar' %}active{% endif %}">
+                    <i class="fas fa-calendar"></i> Calendar
+                </a></li>
+                <li class="user-menu">
+                    <button class="user-btn" onclick="window.location.href='{{ url_for('logout') }}'">
+                        <i class="fas fa-user"></i> {{ session.user_name }}
+                    </button>
+                </li>
+            </ul>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-brand">FestHub</div>
+            <p style="opacity:.8;margin-bottom:1rem;">Your Gateway to Campus Events</p>
+            <div class="footer-links">
+                <a href="{{ url_for('dashboard') }}"   class="footer-link"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="{{ url_for('events') }}"      class="footer-link"><i class="fas fa-calendar-alt"></i> Events</a>
+                <a href="{{ url_for('live_scores') }}" class="footer-link"><i class="fas fa-futbol"></i> Live Scores</a>
+                <a href="{{ url_for('my_calendar') }}" class="footer-link"><i class="fas fa-calendar"></i> Calendar</a>
+                <a href="{{ url_for('gallery') }}"     class="footer-link"><i class="fas fa-images"></i> Gallery</a>
+                <a href="{{ url_for('leaderboard') }}" class="footer-link"><i class="fas fa-trophy"></i> Leaderboard</a>
+            </div>
+            <div class="footer-bottom">&copy; 2024 FCRIT FestHub. All rights reserved.</div>
+        </div>
+    </footer>
+
+    <script>
+        function toggleMenu() {
+            document.getElementById('navMenu').classList.toggle('active');
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,84 @@
+{% extends 'admin/base.html' %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="padding:20px 24px;flex-wrap:wrap;gap:12px;">
+        <div class="card-title">Event Attendance Overview</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <!-- Category Filter -->
+            <select id="categoryFilter" class="form-control" style="width:160px;padding:8px 12px;font-size:13px;">
+                <option value="">All Categories</option>
+                <option value="Technical">Technical</option>
+                <option value="Cultural">Cultural</option>
+                <option value="Sports">Sports</option>
+                <option value="Workshop">Workshop</option>
+                <option value="Other">Other</option>
+            </select>
+            <!-- Search -->
+            <input type="text" id="searchInput" class="form-control" placeholder="Search events…" style="width:220px;padding:8px 12px;font-size:13px;">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table id="attTable">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Registered</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Attendance %</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ev in events %}
+            {% set pct = ((ev.total_present / ev.total_registered * 100) | int) if ev.total_registered else 0 %}
+            <tr data-category="{{ ev.category }}">
+                <td class="font-bold" style="font-size:13px">{{ ev.event_name }}</td>
+                <td class="text-sm text-muted">{{ ev.event_date.strftime('%d %b %Y') if ev.event_date else '' }}</td>
+                <td><span class="badge badge-blue" style="font-size:11px">{{ ev.category }}</span></td>
+                <td class="text-sm">{{ ev.total_registered }}</td>
+                <td><span class="badge badge-green">{{ ev.total_present }}</span></td>
+                <td><span class="badge badge-red">{{ ev.total_absent }}</span></td>
+                <td>
+                    <div class="flex items-center gap-3">
+                        <div style="background:var(--bg);border-radius:20px;height:6px;width:80px;overflow:hidden">
+                            <div style="width:{{ pct }}%;height:100%;background:{% if pct >= 70 %}var(--green){% elif pct >= 40 %}var(--accent){% else %}var(--red){% endif %};border-radius:20px"></div>
+                        </div>
+                        <span class="text-sm font-bold">{{ pct }}%</span>
+                    </div>
+                </td>
+                <td>
+                    <a href="{{ url_for('admin_attendance_detail', event_id=ev.id) }}" class="topbar-btn btn-ghost" style="padding:6px 12px;font-size:12px">
+                        <i class="fas fa-users"></i> Manage
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8"><div class="empty-state"><i class="fas fa-calendar-xmark"></i><p>No events yet</p></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const q   = document.getElementById('searchInput').value.toLowerCase();
+    const cat = document.getElementById('categoryFilter').value.toLowerCase();
+    document.querySelectorAll('#attTable tbody tr').forEach(row => {
+        const text   = row.textContent.toLowerCase();
+        const rowCat = (row.dataset.category || '').toLowerCase();
+        const matchQ = !q   || text.includes(q);
+        const matchC = !cat || rowCat === cat;
+        row.style.display = (matchQ && matchC) ? '' : 'none';
+    });
+}
+document.getElementById('searchInput').addEventListener('input',    filterTable);
+document.getElementById('categoryFilter').addEventListener('change', filterTable);
+</script>
+{% endblock %}

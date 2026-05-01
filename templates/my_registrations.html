@@ -1,0 +1,528 @@
+{% extends 'base.html' %}
+{% block title %}My Registrations – FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Page Header ─────────────────────────────────────────── */
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .page-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 3rem;
+        font-weight: 900;
+        color: #FF5555;
+        margin-bottom: 0.8rem;
+    }
+    .page-subtitle {
+        color: #6c757d;
+        font-size: 1.1rem;
+    }
+
+    /* ── Registration Card ───────────────────────────────────── */
+    .registrations-grid {
+        display: grid;
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .registration-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        border: 1.5px solid #F0F0E8;
+    }
+    .registration-card:hover {
+        box-shadow: 0 12px 30px rgba(255,85,85,0.13);
+        border-color: #FF5555;
+        transform: translateY(-3px);
+    }
+
+    /* Coloured header strip */
+    .registration-header {
+        background: linear-gradient(135deg, #FF5555 0%, #FF7777 100%);
+        color: white;
+        padding: 1.5rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+    .registration-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+    }
+    .registration-category {
+        opacity: .9;
+        font-size: .85rem;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+    }
+
+    /* Body */
+    .registration-body {
+        padding: 2rem;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2rem;
+    }
+
+    /* Detail rows */
+    .registration-details { display: grid; gap: .5rem; }
+
+    .detail-row {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 1rem;
+        padding: .85rem 0;
+        border-bottom: 1px solid #F7F8F0;
+        align-items: start;
+    }
+    .detail-row:last-of-type { border-bottom: none; }
+
+    .detail-label {
+        font-weight: 600;
+        color: #888;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: .92rem;
+    }
+    .detail-label i {
+        color: #FF5555;
+        width: 18px;
+        text-align: center;
+    }
+    .detail-value {
+        color: #1A1A2E;
+        font-weight: 500;
+        font-size: .95rem;
+        /* FIX: ensure long location text wraps and is always visible */
+        word-break: break-word;
+        white-space: normal;
+        min-height: 1.4rem;
+    }
+
+    /* Location specifically — make it stand out if empty */
+    .detail-value.location-value:empty::after {
+        content: 'Not specified';
+        color: #bbb;
+        font-style: italic;
+        font-weight: 400;
+    }
+
+    /* Status badges */
+    .status-badge {
+        padding: .45rem 1.1rem;
+        border-radius: 50px;
+        font-size: .85rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        white-space: nowrap;
+    }
+    .status-completed { background: linear-gradient(135deg,#06D6A0,#00B894); color:white; }
+    .status-pending   { background: linear-gradient(135deg,#FFB703,#FFA500); color:white; }
+    .status-present   { background: linear-gradient(135deg,#06D6A0,#00B894); color:white; }
+    .status-absent    { background: linear-gradient(135deg,#FF5555,#FF7777); color:white; }
+
+    /* QR Section */
+    .qr-section {
+        background: #F7F8F0;
+        border: 1.5px solid #E0E2D8;
+        padding: 1.5rem;
+        border-radius: 16px;
+        text-align: center;
+        min-width: 200px;
+        max-width: 240px;
+        align-self: start;
+    }
+    .qr-title {
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: #1A1A2E;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+    }
+    .qr-title i { color: #FF5555; }
+    .qr-code {
+        background: white;
+        padding: .8rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    }
+    .qr-code img { width:100%; height:auto; display:block; }
+    .qr-instruction {
+        font-size: .82rem;
+        color: #6c757d;
+        line-height: 1.5;
+    }
+    .qr-link { color: #FF5555; font-weight: 600; text-decoration: none; }
+    .qr-link:hover { text-decoration: underline; }
+
+    /* Actions */
+    .registration-actions {
+        margin-top: 1.2rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .action-btn {
+        padding: .65rem 1.4rem;
+        border-radius: 50px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all .3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        font-size: .9rem;
+        font-family: 'Outfit', sans-serif;
+    }
+    .action-btn-primary {
+        background: linear-gradient(135deg,#FF5555,#FF7777);
+        color: white;
+    }
+    .action-btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,85,85,.3);
+        color: white;
+    }
+    .action-btn-success {
+        background: linear-gradient(135deg,#06D6A0,#00B894);
+        color: white;
+    }
+    .action-btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(6,214,160,.3);
+        color: white;
+    }
+
+    /* Info box */
+    .attendance-info {
+        background: #FFF8F0;
+        border: 1.5px solid #FFE0CC;
+        border-left: 4px solid #FF5555;
+        padding: 1rem 1.2rem;
+        border-radius: 10px;
+        margin-top: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: .6rem;
+        font-size: .9rem;
+        color: #555;
+    }
+    .attendance-info i { color: #FF5555; margin-top: 2px; flex-shrink: 0; }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 4px 16px rgba(0,0,0,.06);
+    }
+    .empty-state i { font-size:5rem; color:#FF5555; margin-bottom:1rem; opacity:.3; }
+    .empty-state h3 { font-size:1.8rem; margin-bottom:1rem; color:#1A1A2E; }
+    .empty-state p  { color:#6c757d; margin-bottom:2rem; }
+
+    .btn-primary {
+        background: linear-gradient(135deg,#FF5555,#FF7777);
+        border: none;
+        padding: .8rem 2rem;
+        border-radius: 50px;
+        font-weight: 600;
+        transition: all .3s ease;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        text-decoration: none;
+        font-family: 'Outfit', sans-serif;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,85,85,.3);
+        color: white;
+    }
+
+    /* Responsive */
+    @media (max-width: 968px) {
+        .registration-body { grid-template-columns: 1fr; }
+        .qr-section { max-width: 100%; }
+    }
+    @media (max-width: 768px) {
+        .detail-row { grid-template-columns: 1fr; gap: .3rem; }
+        .detail-label { margin-bottom: .1rem; }
+        .page-title { font-size: 2rem; }
+        .registration-header { flex-direction: column; text-align: center; }
+    }
+
+    /* ── Feedback ─────────────────────────────────────────────── */
+    .feedback-section {
+        margin-top: 1rem;
+        background: #F7F8F0;
+        border: 1.5px solid #E0E2D8;
+        border-radius: 14px;
+        padding: 1.2rem 1.4rem;
+    }
+    .feedback-title {
+        font-weight: 700; font-size: .9rem;
+        color: #1A1A2E; margin-bottom: .8rem;
+        display: flex; align-items: center; gap: .5rem;
+    }
+    .feedback-title i { color: #FF5555; }
+    .star-rating {
+        display: flex; gap: 6px; margin-bottom: .8rem;
+    }
+    .star-btn {
+        background: none; border: none; font-size: 1.6rem;
+        cursor: pointer; color: #ddd; transition: color .15s;
+        padding: 0; line-height: 1;
+    }
+    .star-btn:hover, .star-btn.selected { color: #F59E0B; }
+    .feedback-comment {
+        width: 100%; padding: .7rem 1rem;
+        border: 1.5px solid #E0E2D8; border-radius: 10px;
+        font-size: .88rem; font-family: 'Outfit', sans-serif;
+        color: #1A1A2E; background: white; resize: none;
+        transition: border-color .2s; margin-bottom: .8rem;
+    }
+    .feedback-comment:focus { outline: none; border-color: #FF5555; }
+    .feedback-submit {
+        background: linear-gradient(135deg,#FF5555,#FF7777);
+        color: white; border: none; padding: .5rem 1.4rem;
+        border-radius: 20px; font-weight: 700; font-size: .85rem;
+        cursor: pointer; font-family: 'Outfit', sans-serif;
+        transition: all .2s; display: inline-flex;
+        align-items: center; gap: .4rem;
+    }
+    .feedback-submit:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,85,85,.3); }
+    .feedback-done {
+        display: flex; align-items: center; gap: .5rem;
+        color: #06D6A0; font-weight: 700; font-size: .88rem;
+        padding: .5rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">My Registrations</h1>
+        <p class="page-subtitle">View your registered events and attendance QR codes</p>
+    </div>
+
+    {% if registrations %}
+    <div class="registrations-grid">
+        {% for reg in registrations %}
+        <div class="registration-card">
+
+            <!-- Header Strip -->
+            <div class="registration-header">
+                <div>
+                    <div class="registration-title">{{ reg.event_name }}</div>
+                    <div class="registration-category">
+                        <i class="fas fa-tag"></i> {{ reg.category }}
+                    </div>
+                </div>
+                <div>
+                    {% if reg.payment_status == 'completed' %}
+                    <span class="status-badge status-completed">
+                        <i class="fas fa-check-circle"></i> Paid
+                    </span>
+                    {% else %}
+                    <span class="status-badge status-pending">
+                        <i class="fas fa-clock"></i> Pending
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="registration-body">
+                <div class="registration-details">
+
+                    <!-- Date -->
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-calendar"></i> Date</div>
+                        <div class="detail-value">{{ reg.event_date.strftime('%B %d, %Y') }}</div>
+                    </div>
+
+                    <!-- Time -->
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-clock"></i> Time</div>
+                        <div class="detail-value">{{ reg.event_time_formatted }}</div>
+                    </div>
+
+                    <!-- Location — FIXED: always show, fallback if empty -->
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-map-marker-alt"></i> Location</div>
+                        <div class="detail-value location-value">
+                            {% if reg.location and reg.location.strip() %}
+                                {{ reg.location }}
+                            {% else %}
+                                <span style="color:#bbb;font-style:italic;font-weight:400;">Not specified</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Attendance -->
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-user-check"></i> Attendance</div>
+                        <div class="detail-value">
+                            {% if reg.attendance_status == 'present' %}
+                            <span class="status-badge status-present">
+                                <i class="fas fa-check"></i> Present
+                            </span>
+                            {% else %}
+                            <span class="status-badge status-absent">
+                                <i class="fas fa-times"></i> Not Marked
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Registered On -->
+                    <div class="detail-row">
+                        <div class="detail-label"><i class="fas fa-calendar-plus"></i> Registered On</div>
+                        <div class="detail-value">{{ reg.registration_date.strftime('%B %d, %Y') }}</div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    {% if reg.payment_status == 'completed' and reg.attendance_status == 'present' %}
+                    <div class="registration-actions">
+                        <a href="{{ url_for('certificates') }}" class="action-btn action-btn-success">
+                            <i class="fas fa-certificate"></i> View My Certificates
+                        </a>
+                    </div>
+                    <div class="attendance-info">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Certificate has been auto-generated! Check your certificates page.</span>
+                    </div>
+
+                    <!-- Feedback Form (attended events only) -->
+                    <div class="feedback-section" id="feedback-{{ reg.id }}">
+                        <div class="feedback-title">
+                            <i class="fas fa-star"></i> Rate this Event
+                        </div>
+                        <form method="POST" action="{{ url_for('submit_feedback') }}"
+                              onsubmit="return submitFeedback(event, {{ reg.event_id }})">
+                            <input type="hidden" name="event_id" value="{{ reg.event_id }}">
+                            <input type="hidden" name="rating" id="rating-{{ reg.event_id }}" value="0">
+                            <div class="star-rating" id="stars-{{ reg.event_id }}">
+                                {% for i in range(1,6) %}
+                                <button type="button" class="star-btn"
+                                        data-val="{{ i }}"
+                                        onclick="setRating({{ reg.event_id }}, {{ i }})">★</button>
+                                {% endfor %}
+                            </div>
+                            <textarea name="comment" class="feedback-comment"
+                                      rows="2" placeholder="Share your experience (optional)…"></textarea>
+                            <button type="submit" class="feedback-submit">
+                                <i class="fas fa-paper-plane"></i> Submit Feedback
+                            </button>
+                        </form>
+                    </div>
+
+                    {% elif reg.payment_status == 'completed' and reg.attendance_status != 'present' %}
+                    <div class="attendance-info">
+                        <i class="fas fa-qrcode"></i>
+                        <span>Scan your QR code at the event entrance to mark attendance and receive your certificate!</span>
+                    </div>
+
+                    {% elif reg.payment_status == 'pending' %}
+                    <div class="registration-actions">
+                        <a href="{{ url_for('continue_payment', registration_id=reg.id) }}"
+                           class="action-btn action-btn-primary">
+                            <i class="fas fa-credit-card"></i> Complete Payment
+                        </a>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                <!-- QR Code Section -->
+                {% if reg.qr_code and reg.payment_status == 'completed' %}
+                <div class="qr-section">
+                    <div class="qr-title">
+                        <i class="fas fa-qrcode"></i> Attendance QR
+                    </div>
+                    <div class="qr-code">
+                        <a href="{{ url_for('mark_attendance', registration_id=reg.id, token=reg.attendance_token) }}"
+                           target="_blank">
+                            <img src="data:image/png;base64,{{ reg.qr_code }}"
+                                 alt="Attendance QR Code"
+                                 style="cursor:pointer;">
+                        </a>
+                    </div>
+                    <p class="qr-instruction">
+                        {% if reg.attendance_status == 'present' %}
+                            <i class="fas fa-check-circle" style="color:#06D6A0;font-size:1.2rem;"></i><br>
+                            <strong style="color:#06D6A0;">Attendance marked!</strong>
+                        {% else %}
+                            Show this QR code at the event entrance to mark your attendance
+                            <br>
+                            <small style="display:block;margin-top:.5rem;">
+                                Or <a href="{{ url_for('mark_attendance', registration_id=reg.id, token=reg.attendance_token) }}"
+                                      class="qr-link">click here</a> to mark now
+                            </small>
+                        {% endif %}
+                    </p>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-clipboard-list"></i>
+        <h3>No Registrations Yet</h3>
+        <p>You haven't registered for any events yet. Start exploring!</p>
+        <a href="{{ url_for('events') }}" class="btn-primary">
+            <i class="fas fa-search"></i> Browse Events
+        </a>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+function setRating(eventId, val) {
+    document.getElementById('rating-' + eventId).value = val;
+    const stars = document.querySelectorAll('#stars-' + eventId + ' .star-btn');
+    stars.forEach(s => {
+        s.classList.toggle('selected', parseInt(s.dataset.val) <= val);
+    });
+}
+function submitFeedback(e, eventId) {
+    const rating = document.getElementById('rating-' + eventId).value;
+    if (!rating || rating == 0) {
+        alert('Please select a star rating first!');
+        e.preventDefault();
+        return false;
+    }
+    return true;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Points History - FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    
+    .page-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 3rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, #FF6B35 0%, #F7B32B 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1rem;
+    }
+    
+    .history-timeline {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .history-item {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 1.5rem;
+        align-items: center;
+    }
+    
+    .points-badge {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #06D6A0 0%, #00B894 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 1.2rem;
+    }
+    
+    .history-details {
+        flex: 1;
+    }
+    
+    .history-reason {
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.3rem;
+    }
+    
+    .history-event {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    
+    .history-date {
+        color: #9ca3af;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem; padding-bottom: 3rem;">
+    <div class="page-header">
+        <h1 class="page-title">Points History</h1>
+        <p class="page-subtitle" style="color: #6c757d; font-size: 1.1rem;">Track your earned points</p>
+    </div>
+    
+    {% if history %}
+    <div class="history-timeline">
+        {% for item in history %}
+        <div class="history-item">
+            <div class="points-badge">+{{ item.points }}</div>
+            <div class="history-details">
+                <div class="history-reason">{{ item.reason }}</div>
+                {% if item.event_name %}
+                <div class="history-event">
+                    <i class="fas fa-calendar"></i> {{ item.event_name }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="history-date">
+                {{ item.created_at.strftime('%b %d, %Y') }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center" style="padding: 4rem 2rem;">
+        <i class="fas fa-coins" style="font-size: 5rem; color: #FF6B35; opacity: 0.5; margin-bottom: 1rem;"></i>
+        <h3>No Points History</h3>
+        <p style="color: #6c757d;">Attend events to start earning points!</p>
+        <a href="{{ url_for('events') }}" class="btn btn-primary mt-3">
+            <i class="fas fa-search"></i> Browse Events
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

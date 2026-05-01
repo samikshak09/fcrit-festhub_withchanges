@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard – FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Page Header ─────────────────────────────────────────── */
+    .page-header { text-align:center; margin-bottom:3rem; }
+    .page-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 3rem; font-weight: 900;
+        color: #FF5555; margin-bottom: .8rem;
+    }
+    .page-subtitle { color:#6c757d; font-size:1.1rem; }
+
+    /* ── Your Rank Card ──────────────────────────────────────── */
+    .your-rank-card {
+        background: linear-gradient(135deg, #FF5555 0%, #FF7777 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 20px;
+        text-align: center;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(255,85,85,0.3);
+        position: relative;
+        overflow: hidden;
+    }
+    .your-rank-card::after {
+        content: '🏆';
+        position: absolute;
+        right: 2rem; top: 50%;
+        transform: translateY(-50%);
+        font-size: 4rem; opacity: .15;
+    }
+    .your-rank-number {
+        font-family: 'Playfair Display', serif;
+        font-size: 4.5rem; font-weight: 900;
+        line-height: 1; margin-bottom: .4rem;
+    }
+    .your-rank-label { font-size:1.1rem; font-weight:600; opacity:.9; }
+
+    /* ── Leaderboard Table ───────────────────────────────────── */
+    .leaderboard-table {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,.07);
+        border: 1.5px solid #F0F0E8;
+    }
+
+    .leaderboard-row {
+        display: grid;
+        grid-template-columns: 80px 1fr 160px 120px 120px 130px;
+        padding: 1.2rem 1.5rem;
+        border-bottom: 1px solid #F7F8F0;
+        align-items: center;
+        transition: background .2s;
+    }
+    .leaderboard-row:last-child { border-bottom: none; }
+    .leaderboard-row:hover:not(.leaderboard-header) {
+        background: #FFF5F5;
+    }
+
+    /* Header row */
+    .leaderboard-header {
+        font-weight: 700;
+        color: #888;
+        font-size: .82rem;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        background: #F7F8F0;
+        border-bottom: 2px solid #F0F0E8 !important;
+    }
+
+    /* Top 3 rows highlighted */
+    .leaderboard-row.top-1 { background: linear-gradient(135deg,#FFFBF0,#FFF8E0); }
+    .leaderboard-row.top-2 { background: linear-gradient(135deg,#F8F8F8,#F0F0F0); }
+    .leaderboard-row.top-3 { background: linear-gradient(135deg,#FFF5EE,#FFF0E8); }
+    .leaderboard-row.top-1:hover { background: #FFF6D0; }
+    .leaderboard-row.top-2:hover { background: #EBEBEB; }
+    .leaderboard-row.top-3:hover { background: #FFE8D8; }
+
+    /* Rank badge */
+    .rank-badge {
+        width: 48px; height: 48px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 900; font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+    .rank-1     { background: linear-gradient(135deg,#FFD700,#FFA500); color:white; box-shadow:0 4px 12px rgba(255,193,7,.4); }
+    .rank-2     { background: linear-gradient(135deg,#C0C0C0,#909090); color:white; box-shadow:0 4px 12px rgba(192,192,192,.4); }
+    .rank-3     { background: linear-gradient(135deg,#CD7F32,#A0522D); color:white; box-shadow:0 4px 12px rgba(205,127,50,.4); }
+    .rank-other { background: #F7F8F0; color:#888; border:1.5px solid #E0E2D8; }
+
+    /* Medal emoji for top 3 */
+    .rank-1::after { content:' 🥇'; font-size:.7rem; }
+    .rank-2::after { content:' 🥈'; font-size:.7rem; }
+    .rank-3::after { content:' 🥉'; font-size:.7rem; }
+
+    /* User info */
+    .user-info { display:flex; flex-direction:column; gap:.2rem; }
+    .user-name  { font-weight:700; color:#1A1A2E; font-size:.98rem; }
+    .user-dept  { font-size:.82rem; color:#888; }
+
+    /* Stat values */
+    .stat-value { font-weight:700; color:#1A1A2E; }
+    .stat-points {
+        font-weight:900; color:#FF5555;
+        font-family:'Playfair Display',serif;
+        font-size:1.1rem;
+    }
+
+    /* Points badge pill */
+    .pts-pill {
+        display: inline-flex; align-items: center; gap:4px;
+        background: rgba(255,85,85,.1);
+        color: #FF5555;
+        padding: 3px 10px; border-radius:20px;
+        font-weight:700; font-size:.85rem;
+    }
+
+    /* Responsive */
+    @media (max-width:768px) {
+        .leaderboard-row {
+            grid-template-columns: 60px 1fr 90px;
+        }
+        .hide-mobile { display:none; }
+        .your-rank-number { font-size:3rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top:2rem;padding-bottom:3rem;">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">🏆 Leaderboard</h1>
+        <p class="page-subtitle">Top performers by points</p>
+    </div>
+
+    <!-- Your Rank Card -->
+    <div class="your-rank-card">
+        <div class="your-rank-number">#{{ user_rank }}</div>
+        <div class="your-rank-label">Your Current Rank</div>
+    </div>
+
+    <!-- Table -->
+    <div class="leaderboard-table">
+
+        <!-- Header -->
+        <div class="leaderboard-row leaderboard-header">
+            <div>Rank</div>
+            <div>Name</div>
+            <div class="hide-mobile">Department</div>
+            <div>Points</div>
+            <div class="hide-mobile">Events</div>
+            <div class="hide-mobile">Certificates</div>
+        </div>
+
+        <!-- Rows -->
+        {% for user in leaderboard %}
+        <div class="leaderboard-row
+            {% if loop.index == 1 %}top-1
+            {% elif loop.index == 2 %}top-2
+            {% elif loop.index == 3 %}top-3
+            {% endif %}">
+
+            <!-- Rank -->
+            <div>
+                <div class="rank-badge
+                    {% if loop.index == 1 %}rank-1
+                    {% elif loop.index == 2 %}rank-2
+                    {% elif loop.index == 3 %}rank-3
+                    {% else %}rank-other{% endif %}">
+                    {{ loop.index }}
+                </div>
+            </div>
+
+            <!-- Name + dept (mobile) -->
+            <div class="user-info">
+                <div class="user-name">{{ user.full_name }}</div>
+                <div class="user-dept">{{ user.department }}</div>
+            </div>
+
+            <!-- Department (desktop) -->
+            <div class="hide-mobile" style="color:#666;font-size:.9rem;">{{ user.department }}</div>
+
+            <!-- Points -->
+            <div>
+                <span class="pts-pill">
+                    <i class="fas fa-star" style="font-size:.7rem;"></i>
+                    {{ user.points }}
+                </span>
+            </div>
+
+            <!-- Events attended -->
+            <div class="hide-mobile stat-value">{{ user.events_attended }}</div>
+
+            <!-- Certificates -->
+            <div class="hide-mobile stat-value">{{ user.certificates_earned }}</div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+{% endblock %}

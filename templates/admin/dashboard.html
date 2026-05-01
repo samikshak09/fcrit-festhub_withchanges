@@ -1,0 +1,275 @@
+{% extends 'admin/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+.rank-badge {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+}
+.rank-1 { background: #FFD700; color: #7B5E00; }
+.rank-2 { background: #C0C0C0; color: #555; }
+.rank-3 { background: #CD7F32; color: #5C3A1E; }
+.rank-other { background: var(--bg); color: var(--text-muted); }
+.progress-bar-wrap { background: var(--bg); border-radius: 20px; height: 6px; overflow: hidden; }
+.progress-bar-inner { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--primary), #FF7777); }
+
+/* Clickable stat cards */
+.stat-card-link {
+    text-decoration: none;
+    display: block;
+    transition: transform .2s, box-shadow .2s;
+}
+.stat-card-link:hover .stat-card {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(255,85,85,.15);
+    border-color: var(--primary);
+    cursor: pointer;
+}
+.stat-card-link .stat-card {
+    transition: all .2s;
+    border: 1.5px solid var(--border);
+}
+.stat-card .stat-arrow {
+    position: absolute; top: 16px; right: 16px;
+    color: var(--text-muted); font-size: 11px;
+    opacity: 0; transition: opacity .2s;
+}
+.stat-card-link:hover .stat-card .stat-arrow { opacity: 1; }
+.stat-card { position: relative; }
+
+/* Quick actions enhanced */
+.quick-action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    padding-top: 16px;
+}
+.quick-action-btn {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 20px 16px;
+    border-radius: 14px; text-decoration: none;
+    font-size: 13px; font-weight: 600;
+    transition: all .2s; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text);
+    text-align: center;
+}
+.quick-action-btn i { font-size: 20px; color: var(--primary); }
+.quick-action-btn:hover {
+    border-color: var(--primary);
+    background: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(255,85,85,.12);
+    color: var(--primary);
+}
+.quick-action-btn.primary-action {
+    background: linear-gradient(135deg,#FF5555,#FF7777);
+    color: white; border-color: transparent;
+    box-shadow: 0 4px 14px rgba(255,85,85,.3);
+}
+.quick-action-btn.primary-action i { color: white; }
+.quick-action-btn.primary-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(255,85,85,.4);
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Clickable Stats -->
+<div class="stats-grid">
+    <a href="{{ url_for('admin_events') }}" class="stat-card-link">
+        <div class="stat-card crimson">
+            <i class="fas fa-arrow-right stat-arrow"></i>
+            <div class="stat-icon crimson"><i class="fas fa-calendar-check"></i></div>
+            <div class="stat-value">{{ total_events }}</div>
+            <div class="stat-label">Total Events</div>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_users') }}" class="stat-card-link">
+        <div class="stat-card green">
+            <i class="fas fa-arrow-right stat-arrow"></i>
+            <div class="stat-icon green"><i class="fas fa-users"></i></div>
+            <div class="stat-value">{{ total_users }}</div>
+            <div class="stat-label">Registered Users</div>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_attendance') }}" class="stat-card-link">
+        <div class="stat-card blue">
+            <i class="fas fa-arrow-right stat-arrow"></i>
+            <div class="stat-icon blue"><i class="fas fa-ticket"></i></div>
+            <div class="stat-value">{{ total_registrations }}</div>
+            <div class="stat-label">Registrations</div>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_analytics') }}" class="stat-card-link">
+        <div class="stat-card purple">
+            <i class="fas fa-arrow-right stat-arrow"></i>
+            <div class="stat-icon purple"><i class="fas fa-award"></i></div>
+            <div class="stat-value">{{ total_certificates }}</div>
+            <div class="stat-label">Certificates</div>
+        </div>
+    </a>
+    <a href="{{ url_for('admin_attendance') }}" class="stat-card-link">
+        <div class="stat-card red">
+            <i class="fas fa-arrow-right stat-arrow"></i>
+            <div class="stat-icon red"><i class="fas fa-user-check"></i></div>
+            <div class="stat-value">{{ total_attended }}</div>
+            <div class="stat-label">Attendances</div>
+        </div>
+    </a>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2 mb-6">
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Events by Category</div>
+        </div>
+        <div class="card-body" style="padding-top:0">
+            <canvas id="categoryChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Top Events by Registrations</div>
+        </div>
+        <div class="card-body" style="padding-top:0">
+            {% if top_events %}
+            {% for ev in top_events %}
+            <div style="margin-bottom:16px">
+                <div class="flex justify-between mb-4" style="margin-bottom:6px">
+                    <span class="text-sm font-bold">{{ ev.event_name }}</span>
+                    <span class="text-sm text-muted">{{ ev.reg_count }} regs</span>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-inner" style="width:{{ [(ev.reg_count / (top_events[0].reg_count or 1) * 100)|int, 4]|max }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state"><i class="fas fa-chart-bar"></i><p>No data yet</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="grid-3 mb-6">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Upcoming Events</div>
+            <a href="{{ url_for('admin_events') }}" class="topbar-btn btn-ghost text-sm">View all</a>
+        </div>
+        <div class="card-body" style="padding-top:16px">
+            {% if upcoming_events %}
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Event</th><th>Date</th><th>Fill</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for ev in upcoming_events %}
+                    <tr>
+                        <td>
+                            <div class="font-bold" style="font-size:13px">{{ ev.event_name }}</div>
+                            <div class="text-muted" style="font-size:11px">{{ ev.category }}</div>
+                        </td>
+                        <td class="text-sm">{{ ev.event_date.strftime('%d %b') if ev.event_date else '' }}</td>
+                        <td class="text-sm">{{ ev.current_participants }}/{{ ev.max_participants }}</td>
+                        <td>
+                            <span class="badge badge-{% if ev.status == 'open' %}green{% else %}red{% endif %}">
+                                {{ ev.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-calendar-xmark"></i><p>No upcoming events</p></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Top Users</div>
+        </div>
+        <div class="card-body" style="padding-top:16px">
+            {% for user in top_users %}
+            <div class="flex items-center gap-3" style="margin-bottom:14px">
+                <span class="rank-badge rank-{% if loop.index <= 3 %}{{ loop.index }}{% else %}other{% endif %}">{{ loop.index }}</span>
+                <div style="flex:1">
+                    <div style="font-size:13px;font-weight:600">{{ user.full_name }}</div>
+                    <div style="font-size:11px;color:var(--text-muted)">{{ user.department }}</div>
+                </div>
+                <span class="badge badge-crimson">{{ user.points }} pts</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mb-6">
+    <div class="card-header">
+        <div class="card-title">Quick Actions</div>
+    </div>
+    <div class="quick-action-grid">
+        <a href="{{ url_for('admin_create_event') }}" class="quick-action-btn primary-action">
+            <i class="fas fa-plus-circle"></i> Create Event
+        </a>
+        <a href="{{ url_for('admin_users') }}" class="quick-action-btn">
+            <i class="fas fa-users"></i> Manage Users
+        </a>
+        <a href="{{ url_for('admin_attendance') }}" class="quick-action-btn">
+            <i class="fas fa-qrcode"></i> Attendance
+        </a>
+        <a href="{{ url_for('admin_analytics') }}" class="quick-action-btn">
+            <i class="fas fa-chart-line"></i> Analytics
+        </a>
+        <a href="{{ url_for('admin_announcements') }}" class="quick-action-btn">
+            <i class="fas fa-bullhorn"></i> Announcements
+        </a>
+        <a href="{{ url_for('admin_dept_analytics') }}" class="quick-action-btn">
+            <i class="fas fa-building"></i> Dept Analytics
+        </a>
+        <a href="{{ url_for('admin_feedback') }}" class="quick-action-btn">
+            <i class="fas fa-star"></i> Feedback
+        </a>
+        <a href="{{ url_for('admin_export') }}" class="quick-action-btn">
+            <i class="fas fa-file-excel"></i> Export Data
+        </a>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const categoryData = {{ category_stats | tojson }};
+const labels = categoryData.map(d => d.category);
+const data   = categoryData.map(d => d.count);
+const colors = ['#FF5555','#10B981','#3B82F6','#8B5CF6','#FFB800'];
+
+new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+        labels,
+        datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+        plugins: { legend: { position: 'right', labels: { font: { family: 'DM Sans', size: 12 }, padding: 16 } } },
+        cutout: '65%',
+        responsive: true,
+    }
+});
+</script>
+{% endblock %}

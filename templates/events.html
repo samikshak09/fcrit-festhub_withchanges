@@ -1,0 +1,308 @@
+{% extends 'base.html' %}
+{% block title %}Events – FCRIT FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Page Header ─────────────────────────────────────────── */
+    .page-header { text-align:center; margin-bottom:3rem; }
+    .page-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 3rem; font-weight: 900;
+        color: #FF5555; margin-bottom: 1rem;
+    }
+    .page-subtitle { color:#6c757d; font-size:1.1rem; }
+
+    /* ── Filter Tabs ─────────────────────────────────────────── */
+    .filter-tabs {
+        display: flex; gap: 1rem;
+        justify-content: center;
+        margin-bottom: 3rem; flex-wrap: wrap;
+    }
+    .filter-btn {
+        padding: .8rem 2rem; border-radius: 50px;
+        border: 2px solid #E0E2D8; background: white;
+        cursor: pointer; font-weight: 600;
+        transition: all .3s ease; text-decoration: none;
+        color: #1A1A2E; font-family: 'Outfit', sans-serif;
+        display: flex; align-items: center; gap: .4rem;
+    }
+    .filter-btn:hover { border-color: #FF5555; color: #FF5555; }
+    .filter-btn.active {
+        background: linear-gradient(135deg,#FF5555,#FF7777);
+        color: white; border-color: transparent;
+        box-shadow: 0 4px 14px rgba(255,85,85,.3);
+    }
+
+    /* ── Events Grid ─────────────────────────────────────────── */
+    .events-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 2rem; margin-bottom: 3rem;
+    }
+
+    /* ── Event Card ──────────────────────────────────────────── */
+    .event-card {
+        background: white; border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,.08);
+        transition: all .3s ease; cursor: pointer;
+        border: 1.5px solid #F0F0E8;
+    }
+    .event-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 16px 36px rgba(255,85,85,.14);
+        border-color: #FF5555;
+    }
+
+    /* ── Event Image ─────────────────────────────────────────── */
+    .event-image {
+        height: 200px;
+        position: relative;
+        overflow: hidden;
+    }
+    .event-image img {
+        width: 100%; height: 100%;
+        object-fit: cover; display: block;
+        transition: transform .4s ease;
+    }
+    .event-card:hover .event-image img {
+        transform: scale(1.06);
+    }
+    /* Fallback gradient if no image */
+    .event-image-fallback {
+        width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 4rem; color: white;
+    }
+    .fallback-Technical { background: linear-gradient(135deg,#667eea,#764ba2); }
+    .fallback-Cultural  { background: linear-gradient(135deg,#f093fb,#f5576c); }
+    .fallback-Sports    { background: linear-gradient(135deg,#4facfe,#00f2fe); }
+    .fallback-Workshop  { background: linear-gradient(135deg,#fa709a,#fee140); }
+    .fallback-Other     { background: linear-gradient(135deg,#a18cd1,#fbc2eb); }
+
+    /* Dark overlay on image for readability */
+    .event-image::after {
+        content: '';
+        position: absolute; inset: 0;
+        background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.45) 100%);
+        pointer-events: none;
+    }
+
+    .event-category-badge {
+        position: absolute; top: 1rem; right: 1rem; z-index: 2;
+        background: rgba(255,255,255,.95);
+        padding: .4rem 1rem; border-radius: 50px;
+        font-size: .82rem; font-weight: 700;
+        color: #1A1A2E;
+        box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+
+    /* Date chip overlaid on image bottom-left */
+    .event-date-chip {
+        position: absolute; bottom: .8rem; left: 1rem; z-index: 2;
+        background: rgba(255,85,85,.92);
+        color: white; padding: .3rem .9rem;
+        border-radius: 20px; font-size: .78rem; font-weight: 700;
+        display: flex; align-items: center; gap: .3rem;
+    }
+
+    /* ── Card Content ────────────────────────────────────────── */
+    .event-content { padding: 1.4rem 1.5rem; }
+
+    .event-title {
+        font-size: 1.25rem; font-weight: 700;
+        margin-bottom: .4rem; color: #1A1A2E;
+        font-family: 'Playfair Display', serif;
+    }
+    .event-description {
+        color: #6c757d; font-size: .9rem;
+        margin-bottom: 1rem; line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .event-meta {
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: .4rem; margin-bottom: 1rem; font-size: .88rem; color: #666;
+    }
+    .event-meta-item { display:flex; align-items:center; gap:.4rem; }
+    .event-meta-item i { color:#FF5555; width:16px; text-align:center; font-size:.82rem; }
+
+    .event-footer {
+        display: flex; justify-content: space-between;
+        align-items: center; padding-top: 1rem;
+        border-top: 1px solid #F7F8F0;
+    }
+    .event-price {
+        font-size: 1.4rem; font-weight: 900;
+        color: #FF5555; font-family: 'Playfair Display', serif;
+    }
+    .event-price.free { color: #06D6A0; }
+
+    /* Buttons */
+    .event-btn {
+        padding: .55rem 1.4rem; border-radius: 50px; border: none;
+        cursor: pointer; font-weight: 600; transition: all .3s ease;
+        text-decoration: none; display: inline-flex;
+        align-items: center; gap: .4rem; font-size: .88rem;
+        font-family: 'Outfit', sans-serif;
+    }
+    .event-btn-primary {
+        background: linear-gradient(135deg,#FF5555,#FF7777); color:white;
+    }
+    .event-btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,85,85,.35);
+        color: white;
+    }
+    .event-btn-success {
+        background: linear-gradient(135deg,#06D6A0,#00B894); color:white;
+    }
+    .event-btn-warning {
+        background: linear-gradient(135deg,#FFB703,#FFA500); color:white;
+    }
+    .event-btn:disabled { opacity:.6; cursor:not-allowed; transform:none !important; }
+
+    /* Empty state */
+    .empty-state {
+        text-align:center; padding:4rem 2rem;
+        background:white; border-radius:20px;
+        box-shadow:0 4px 16px rgba(0,0,0,.06);
+    }
+    .empty-state i { font-size:5rem; color:#FF5555; margin-bottom:1rem; opacity:.3; }
+    .empty-state h3 { font-size:1.8rem; margin-bottom:1rem; color:#1A1A2E; }
+    .empty-state p  { color:#6c757d; }
+
+    @media (max-width:768px) {
+        .events-grid { grid-template-columns:1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="page-header">
+        <h1 class="page-title">Discover Events</h1>
+        <p class="page-subtitle">Explore and register for exciting campus events</p>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+        <a href="{{ url_for('events', category='all') }}"
+           class="filter-btn {% if current_category == 'all' %}active{% endif %}">
+            <i class="fas fa-th"></i> All Events
+        </a>
+        <a href="{{ url_for('events', category='Technical') }}"
+           class="filter-btn {% if current_category == 'Technical' %}active{% endif %}">
+            <i class="fas fa-code"></i> Technical
+        </a>
+        <a href="{{ url_for('events', category='Cultural') }}"
+           class="filter-btn {% if current_category == 'Cultural' %}active{% endif %}">
+            <i class="fas fa-music"></i> Cultural
+        </a>
+        <a href="{{ url_for('events', category='Sports') }}"
+           class="filter-btn {% if current_category == 'Sports' %}active{% endif %}">
+            <i class="fas fa-futbol"></i> Sports
+        </a>
+        <a href="{{ url_for('events', category='Workshop') }}"
+           class="filter-btn {% if current_category == 'Workshop' %}active{% endif %}">
+            <i class="fas fa-chalkboard-teacher"></i> Workshop
+        </a>
+    </div>
+
+    {% if events %}
+    <div class="events-grid">
+        {% for event in events %}
+        <div class="event-card"
+             onclick="window.location.href='{{ url_for('event_detail', event_id=event.id) }}'">
+
+            <!-- Image / Fallback -->
+            <div class="event-image">
+                {% if event.image_url %}
+                <img src="{{ event.image_url }}"
+                     alt="{{ event.event_name }}"
+                     onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                <div class="event-image-fallback fallback-{{ event.category }}" style="display:none;">
+                    <i class="fas fa-{% if event.category == 'Technical' %}laptop-code{% elif event.category == 'Cultural' %}theater-masks{% elif event.category == 'Sports' %}running{% else %}lightbulb{% endif %}"></i>
+                </div>
+                {% else %}
+                <div class="event-image-fallback fallback-{{ event.category }}">
+                    <i class="fas fa-{% if event.category == 'Technical' %}laptop-code{% elif event.category == 'Cultural' %}theater-masks{% elif event.category == 'Sports' %}running{% else %}lightbulb{% endif %}"></i>
+                </div>
+                {% endif %}
+
+                <span class="event-category-badge">{{ event.category }}</span>
+                <div class="event-date-chip">
+                    <i class="fas fa-calendar" style="font-size:.7rem;"></i>
+                    {{ event.event_date.strftime('%b %d, %Y') }}
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="event-content">
+                <h3 class="event-title">{{ event.event_name }}</h3>
+                <p class="event-description">{{ event.description }}</p>
+
+                <div class="event-meta">
+                    <div class="event-meta-item">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ event.event_time_formatted }}</span>
+                    </div>
+                    <div class="event-meta-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>{{ event.location }}</span>
+                    </div>
+                    <div class="event-meta-item">
+                        <i class="fas fa-users"></i>
+                        <span>{{ event.current_participants }}/{{ event.max_participants }}</span>
+                    </div>
+                    <div class="event-meta-item">
+                        <i class="fas fa-user-friends"></i>
+                        <span>Team: {{ event.team_size_min }}
+                            {%- if event.team_size_max > event.team_size_min %}–{{ event.team_size_max }}{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="event-footer">
+                    <div class="event-price {% if event.registration_fee == 0 %}free{% endif %}">
+                        {% if event.registration_fee == 0 %}FREE
+                        {% else %}₹{{ event.registration_fee | int }}{% endif %}
+                    </div>
+
+                    {% if event.is_registered %}
+                    <button class="event-btn event-btn-success" disabled>
+                        <i class="fas fa-check"></i> Registered
+                    </button>
+                    {% elif event.has_pending %}
+                    <button class="event-btn event-btn-warning">
+                        <i class="fas fa-clock"></i> Pending
+                    </button>
+                    {% elif event.current_participants >= event.max_participants %}
+                    <button class="event-btn event-btn-primary" disabled>
+                        <i class="fas fa-ban"></i> Full
+                    </button>
+                    {% else %}
+                    <button class="event-btn event-btn-primary">
+                        <i class="fas fa-arrow-right"></i> Register
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-calendar-times"></i>
+        <h3>No Events Found</h3>
+        <p>There are no events available in this category right now.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

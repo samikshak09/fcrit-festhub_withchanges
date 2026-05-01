@@ -1,0 +1,100 @@
+{% extends 'admin/base.html' %}
+{% block title %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="padding:20px 24px;flex-wrap:wrap;gap:12px;">
+        <div class="card-title">All Users <span style="font-size:14px;font-weight:400;color:var(--text-muted)">({{ users|length }})</span></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <!-- Department Filter -->
+            <select id="deptFilter" class="form-control" style="width:200px;padding:8px 12px;font-size:13px;">
+                <option value="">All Departments</option>
+                {% set seen = [] %}
+                {% for user in users %}
+                    {% if user.department not in seen %}
+                        {% set _ = seen.append(user.department) %}
+                        <option value="{{ user.department }}">{{ user.department }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+            <!-- Search -->
+            <input type="text" id="searchInput" class="form-control" placeholder="Search users…" style="width:220px;padding:8px 12px;font-size:13px;">
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>User</th>
+                    <th>Roll No</th>
+                    <th>Department</th>
+                    <th>Phone</th>
+                    <th>Points</th>
+                    <th>Events</th>
+                    <th>Certificates</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for user in users %}
+            <tr data-dept="{{ user.department }}">
+                <td>
+                    <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
+                    {% if loop.index == 1 %}background:#FFD700;color:#7B5E00{% elif loop.index == 2 %}background:#C0C0C0;color:#555{% elif loop.index == 3 %}background:#CD7F32;color:#5C3A1E{% else %}background:var(--bg);color:var(--text-muted){% endif %}">
+                        {{ loop.index }}
+                    </div>
+                </td>
+                <td>
+                    <div class="flex items-center gap-3">
+                        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#FF7777);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px;flex-shrink:0">
+                            {{ user.full_name[0] | upper }}
+                        </div>
+                        <div>
+                            <div class="font-bold" style="font-size:13px">{{ user.full_name }}</div>
+                            <div class="text-muted text-sm">{{ user.email }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-sm">{{ user.roll_no }}</td>
+                <td>
+                    <span class="badge badge-blue" style="font-size:11px">{{ user.department | truncate(20, True, '…') }}</span>
+                </td>
+                <td class="text-sm text-muted">{{ user.phone }}</td>
+                <td>
+                    <span class="badge badge-crimson">{{ user.points }} pts</span>
+                </td>
+                <td class="text-sm">{{ user.events_registered }}</td>
+                <td class="text-sm">{{ user.certificates_earned }}</td>
+                <td>
+                    <a href="{{ url_for('admin_user_detail', user_id=user.id) }}" class="topbar-btn btn-ghost" style="padding:6px 12px;font-size:12px">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9"><div class="empty-state"><i class="fas fa-users"></i><p>No users found</p></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const q    = document.getElementById('searchInput').value.toLowerCase();
+    const dept = document.getElementById('deptFilter').value.toLowerCase();
+    document.querySelectorAll('#usersTable tbody tr').forEach(row => {
+        const text     = row.textContent.toLowerCase();
+        const rowDept  = (row.dataset.dept || '').toLowerCase();
+        const matchQ   = !q    || text.includes(q);
+        const matchD   = !dept || rowDept === dept;
+        row.style.display = (matchQ && matchD) ? '' : 'none';
+    });
+}
+
+document.getElementById('searchInput').addEventListener('input',  filterTable);
+document.getElementById('deptFilter').addEventListener('change',  filterTable);
+</script>
+{% endblock %}

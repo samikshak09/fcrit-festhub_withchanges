@@ -1,0 +1,109 @@
+{% extends 'admin/base.html' %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block page_title %}User Profile{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('admin_users') }}" class="topbar-btn btn-ghost">
+    <i class="fas fa-arrow-left"></i> Back to Users
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start">
+
+    <!-- User Card -->
+    <div>
+        <div class="card" style="text-align:center;padding:32px 24px">
+            <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;margin:0 auto 16px">
+                {{ user.full_name[0] | upper }}
+            </div>
+            <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px">{{ user.full_name }}</div>
+            <div class="text-muted text-sm" style="margin-bottom:16px">{{ user.email }}</div>
+            <span class="badge badge-orange" style="font-size:14px;padding:6px 14px">{{ user.points }} Points</span>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+            <div class="card-body">
+                <div style="display:flex;flex-direction:column;gap:14px">
+                    {% for label, val in [('Roll No', user.roll_no), ('Department', user.department), ('Phone', user.phone), ('Joined', user.created_at.strftime('%d %b %Y') if user.created_at else 'N/A')] %}
+                    <div>
+                        <div style="font-size:11px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--text-muted);margin-bottom:3px">{{ label }}</div>
+                        <div style="font-size:14px;font-weight:500">{{ val }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Stats mini -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            {% for val, label, color, icon in [
+                (registrations|length, 'Registrations', 'orange', 'ticket'),
+                (certificates|length, 'Certificates', 'purple', 'award'),
+                (points_history|length, 'Point Events', 'green', 'star')
+            ] %}
+            <div class="stat-card {{ color }}" style="padding:18px">
+                <div class="stat-icon {{ color }}" style="width:36px;height:36px;font-size:14px;margin-bottom:10px">
+                    <i class="fas fa-{{ icon }}"></i>
+                </div>
+                <div class="stat-value" style="font-size:24px">{{ val }}</div>
+                <div class="stat-label">{{ label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Registrations -->
+        <div class="card">
+            <div class="card-header" style="padding:20px 24px 0">
+                <div class="card-title">Event Registrations</div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Event</th><th>Date</th><th>Category</th><th>Payment</th><th>Attendance</th></tr></thead>
+                    <tbody>
+                    {% for reg in registrations %}
+                    <tr>
+                        <td class="font-bold text-sm">{{ reg.event_name }}</td>
+                        <td class="text-sm text-muted">{{ reg.event_date.strftime('%d %b %Y') if reg.event_date else '' }}</td>
+                        <td><span class="badge badge-blue" style="font-size:11px">{{ reg.category }}</span></td>
+                        <td><span class="badge badge-{% if reg.payment_status == 'completed' %}green{% elif reg.payment_status == 'pending' %}yellow{% else %}red{% endif %}">{{ reg.payment_status }}</span></td>
+                        <td><span class="badge badge-{% if reg.attendance_status == 'present' %}green{% else %}gray{% endif %}">{{ reg.attendance_status }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-muted text-sm" style="text-align:center;padding:20px">No registrations yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Points History -->
+        <div class="card">
+            <div class="card-header" style="padding:20px 24px 0">
+                <div class="card-title">Recent Points Activity</div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Reason</th><th>Event</th><th>Points</th><th>Date</th></tr></thead>
+                    <tbody>
+                    {% for ph in points_history %}
+                    <tr>
+                        <td class="text-sm">{{ ph.reason }}</td>
+                        <td class="text-sm text-muted">{{ ph.event_name or '—' }}</td>
+                        <td><span class="badge badge-green">+{{ ph.points }}</span></td>
+                        <td class="text-sm text-muted">{{ ph.created_at.strftime('%d %b %Y') if ph.created_at else '' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-muted text-sm" style="text-align:center;padding:20px">No activity yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

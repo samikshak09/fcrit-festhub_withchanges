@@ -1,0 +1,126 @@
+{% extends 'admin/base.html' %}
+{% block title %}Attendance – {{ event.event_name }}{% endblock %}
+{% block page_title %}{{ event.event_name }} – Attendance{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('admin_attendance') }}" class="topbar-btn btn-ghost">
+    <i class="fas fa-arrow-left"></i> Back
+</a>
+{% endblock %}
+
+{% block content %}
+{% set total   = registrations | length %}
+{% set present = registrations | selectattr('attendance_status','equalto','present') | list | length %}
+{% set absent  = total - present %}
+{% set pct     = ((present / total * 100) | int) if total else 0 %}
+
+<!-- Mini Stats -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+    {% for val, label, color in [(total,'Total Registered','orange'),(present,'Present','green'),(absent,'Absent','red'),(pct|string + '%','Attendance Rate','blue')] %}
+    <div class="stat-card {{ color }}" style="padding:20px">
+        <div class="stat-value" style="font-size:28px">{{ val }}</div>
+        <div class="stat-label">{{ label }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header" style="padding:20px 24px">
+        <div class="card-title">Registrations</div>
+        <div class="flex gap-2">
+            <input type="text" id="searchInput" class="form-control" placeholder="Search…" style="width:200px;padding:8px 12px;font-size:13px">
+            <select id="filterStatus" class="form-control" style="width:140px;padding:8px 12px;font-size:13px">
+                <option value="all">All</option>
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+            </select>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table id="regTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Roll No</th>
+                    <th>Department</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Marked At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for reg in registrations %}
+            <tr data-status="{{ reg.attendance_status }}">
+                <td class="text-muted text-sm">{{ loop.index }}</td>
+                <td>
+                    <div class="flex items-center gap-2">
+                        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:13px;flex-shrink:0">
+                            {{ reg.full_name[0] | upper }}
+                        </div>
+                        <div>
+                            <div class="font-bold" style="font-size:13px">{{ reg.full_name }}</div>
+                            <div class="text-muted text-sm">{{ reg.email }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="text-sm">{{ reg.roll_no }}</td>
+                <td class="text-sm">{{ reg.department }}</td>
+                <td>
+                    <span class="badge badge-{% if reg.payment_status == 'completed' %}green{% else %}red{% endif %}">
+                        {{ reg.payment_status }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if reg.attendance_status == 'present' %}green{% else %}gray{% endif %}">
+                        {% if reg.attendance_status == 'present' %}✓ Present{% else %}✗ Absent{% endif %}
+                    </span>
+                </td>
+                <td class="text-sm text-muted">
+                    {{ reg.attendance_marked_at.strftime('%d %b, %I:%M %p') if reg.attendance_marked_at else '—' }}
+                </td>
+                <td>
+                    {% if reg.payment_status == 'completed' %}
+                    <form method="POST" action="{{ url_for('admin_mark_attendance', registration_id=reg.id) }}">
+                        <input type="hidden" name="event_id" value="{{ event.id }}">
+                        {% if reg.attendance_status == 'absent' %}
+                        <input type="hidden" name="action" value="present">
+                        <button type="submit" class="topbar-btn btn-success" style="padding:6px 12px;font-size:12px">
+                            <i class="fas fa-check"></i> Mark Present
+                        </button>
+                        {% else %}
+                        <input type="hidden" name="action" value="absent">
+                        <button type="submit" class="topbar-btn btn-danger" style="padding:6px 12px;font-size:12px"
+                                onclick="return confirm('Remove attendance?')">
+                            <i class="fas fa-times"></i> Unmark
+                        </button>
+                        {% endif %}
+                    </form>
+                    {% else %}
+                    <span class="text-muted text-sm">Payment pending</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8"><div class="empty-state"><i class="fas fa-users"></i><p>No registrations</p></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value;
+    document.querySelectorAll('#regTable tbody tr').forEach(row => {
+        const matchQ = row.textContent.toLowerCase().includes(q);
+        const matchS = status === 'all' || row.dataset.status === status;
+        row.style.display = matchQ && matchS ? '' : 'none';
+    });
+}
+document.getElementById('searchInput').addEventListener('input', filterTable);
+document.getElementById('filterStatus').addEventListener('change', filterTable);
+</script>
+{% endblock %}
