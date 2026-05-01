@@ -1,0 +1,157 @@
+{% extends 'admin/base.html' %}
+{% block title %}Department Analytics{% endblock %}
+{% block page_title %}Department Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.dept-card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px 24px; transition: all .2s;
+}
+.dept-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.dept-name { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.dept-stat { font-size: 12px; color: var(--text-muted); }
+.bar-row   { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bar-label { font-size: 13px; font-weight: 600; color: var(--text); min-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 10px; background: var(--bg); border-radius: 20px; overflow: hidden; }
+.bar-fill  { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--primary), #FF7777); transition: width .6s ease; }
+.bar-val   { font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 36px; text-align: right; }
+.rank-chip { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-weight: 800; }
+.rank-chip.r1 { background: #FFD700; color: #7B5E00; }
+.rank-chip.r2 { background: #C0C0C0; color: #555; }
+.rank-chip.r3 { background: #CD7F32; color: #5C3A1E; }
+.rank-chip.rn { background: var(--bg); color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Top 4 Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:28px;">
+    {% for d in dept_stats[:4] %}
+    <div class="dept-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <span class="rank-chip {% if loop.index==1 %}r1{% elif loop.index==2 %}r2{% elif loop.index==3 %}r3{% else %}rn{% endif %}">
+                {{ loop.index }}
+            </span>
+            <div>
+                <div class="dept-name">{{ d.department }}</div>
+                <div class="dept-stat">{{ d.reg_count }} registrations</div>
+            </div>
+        </div>
+        <div style="height:6px;background:var(--bg);border-radius:20px;overflow:hidden;">
+            <div style="height:100%;border-radius:20px;background:linear-gradient(90deg,var(--primary),#FF7777);
+                        width:{{ [(d.reg_count / (dept_stats[0].reg_count or 1) * 100)|int, 4]|max }}%;">
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Bar + Pie Charts -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Participation by Department</div>
+        </div>
+        <div class="card-body" style="padding-top:0;">
+            {% set max_reg = dept_stats[0].reg_count if dept_stats else 1 %}
+            {% for d in dept_stats %}
+            <div class="bar-row">
+                <div class="bar-label" title="{{ d.department }}">{{ d.department }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width:{{ [(d.reg_count / (max_reg or 1) * 100)|int, 2]|max }}%;"></div>
+                </div>
+                <div class="bar-val">{{ d.reg_count }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Distribution</div>
+        </div>
+        <div class="card-body" style="padding-top:0;">
+            <canvas id="deptChart" height="260"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Full Table -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Full Department Breakdown</div>
+    </div>
+    <div class="card-body table-wrap" style="padding-top:16px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Department</th>
+                    <th>Registrations</th>
+                    <th>Share</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% set total_regs = dept_stats | sum(attribute='reg_count') %}
+            {% for d in dept_stats %}
+            <tr>
+                <td>
+                    <span class="rank-chip {% if loop.index==1 %}r1{% elif loop.index==2 %}r2{% elif loop.index==3 %}r3{% else %}rn{% endif %}">
+                        {{ loop.index }}
+                    </span>
+                </td>
+                <td>
+                    <span class="font-bold" style="font-size:13px;">{{ d.department }}</span>
+                </td>
+                <td>
+                    <span class="badge badge-crimson">{{ d.reg_count }}</span>
+                </td>
+                <td style="min-width:160px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="flex:1;height:6px;background:var(--bg);border-radius:10px;overflow:hidden;">
+                            <div style="height:100%;background:var(--primary);border-radius:10px;
+                                        width:{{ ((d.reg_count / (total_regs or 1)) * 100)|round(1) }}%;">
+                            </div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;color:var(--text-muted);min-width:36px;">
+                            {{ ((d.reg_count / (total_regs or 1)) * 100)|round(1) }}%
+                        </span>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const deptData   = {{ dept_stats | tojson }};
+const deptLabels = deptData.map(d => d.department);
+const deptCounts = deptData.map(d => d.reg_count);
+const colors     = ['#FF5555','#10B981','#3B82F6','#8B5CF6','#F59E0B','#EF4444','#06B6D4','#84CC16'];
+
+new Chart(document.getElementById('deptChart'), {
+    type: 'doughnut',
+    data: {
+        labels: deptLabels,
+        datasets: [{ data: deptCounts, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+        plugins: {
+            legend: { position: 'right', labels: { font: { family: 'DM Sans', size: 11 }, padding: 12 } }
+        },
+        cutout: '60%',
+        responsive: true
+    }
+});
+</script>
+{% endblock %}

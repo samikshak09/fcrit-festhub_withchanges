@@ -1,0 +1,214 @@
+{% extends 'admin/base.html' %}
+{% block title %}Announcements{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+
+{% block topbar_actions %}
+<button class="topbar-btn btn-primary" onclick="document.getElementById('newAnnouncementModal').style.display='flex'">
+    <i class="fas fa-plus"></i> New Announcement
+</button>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.announce-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    margin-bottom: 14px;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+}
+.announce-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+}
+.announce-card.urgent::before  { background: #EF4444; }
+.announce-card.info::before    { background: #3B82F6; }
+.announce-card.success::before { background: #10B981; }
+.announce-card.warning::before { background: #F59E0B; }
+
+.announce-card:hover { box-shadow: var(--shadow); transform: translateX(2px); }
+
+.announce-type-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+}
+.type-urgent  { background: rgba(239,68,68,.1);   color: #EF4444; }
+.type-info    { background: rgba(59,130,246,.1);  color: #3B82F6; }
+.type-success { background: rgba(16,185,129,.1);  color: #10B981; }
+.type-warning { background: rgba(245,158,11,.1);  color: #D97706; }
+
+.announce-title { font-size: 16px; font-weight: 700; color: var(--text); margin: 8px 0 4px; }
+.announce-body  { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+.announce-meta  { font-size: 12px; color: var(--text-muted); margin-top: 10px; display: flex; gap: 16px; align-items: center; }
+
+/* Modal */
+.modal-backdrop {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.45); z-index: 1000;
+    align-items: center; justify-content: center;
+}
+.modal-backdrop.show { display: flex; }
+.modal-box {
+    background: white; border-radius: 20px;
+    padding: 32px; max-width: 520px; width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    animation: popIn .25s ease;
+}
+@keyframes popIn {
+    from { transform: scale(.92); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+}
+.modal-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: var(--text); }
+
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.form-control {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 14px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: var(--bg);
+    transition: border-color .2s;
+}
+.form-control:focus { outline: none; border-color: var(--primary); background: white; }
+textarea.form-control { resize: vertical; min-height: 100px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+.type-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+.type-opt {
+    padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+    background: white; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all .15s; font-family: 'DM Sans', sans-serif;
+}
+.type-opt.selected-urgent  { background: #EF4444; color: white; border-color: #EF4444; }
+.type-opt.selected-info    { background: #3B82F6; color: white; border-color: #3B82F6; }
+.type-opt.selected-success { background: #10B981; color: white; border-color: #10B981; }
+.type-opt.selected-warning { background: #F59E0B; color: white; border-color: #F59E0B; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="alerts">
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }}"><i class="fas fa-info-circle"></i> {{ msg }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Stats row -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+    {% set counts = {'urgent': 0, 'info': 0, 'success': 0, 'warning': 0} %}
+    {% for a in announcements %}{% if a.type in counts %}{% set _ = counts.update({a.type: counts[a.type]+1}) %}{% endif %}{% endfor %}
+    {% for t, icon, color in [('urgent','exclamation-circle','red'),('info','info-circle','blue'),('success','check-circle','green'),('warning','triangle-exclamation','yellow')] %}
+    <div class="stat-card {{ color }}" style="padding:16px;">
+        <div class="stat-icon {{ color }}" style="width:36px;height:36px;font-size:14px;margin-bottom:10px;">
+            <i class="fas fa-{{ icon }}"></i>
+        </div>
+        <div class="stat-value" style="font-size:24px;">{{ counts[t] }}</div>
+        <div class="stat-label">{{ t.title() }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Announcements list -->
+{% if announcements %}
+{% for a in announcements %}
+<div class="announce-card {{ a.type }}">
+    <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div style="flex:1;">
+            <span class="announce-type-badge type-{{ a.type }}">
+                <i class="fas fa-{% if a.type == 'urgent' %}exclamation-circle{% elif a.type == 'info' %}info-circle{% elif a.type == 'success' %}check-circle{% else %}triangle-exclamation{% endif %}"></i>
+                {{ a.type }}
+            </span>
+            <div class="announce-title">{{ a.title }}</div>
+            <div class="announce-body">{{ a.message }}</div>
+            <div class="announce-meta">
+                <span><i class="fas fa-clock"></i> {{ a.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                {% if a.expires_at %}
+                <span><i class="fas fa-calendar-xmark"></i> Expires {{ a.expires_at.strftime('%d %b %Y') }}</span>
+                {% endif %}
+                <span><i class="fas fa-user"></i> {{ a.admin_name or 'Admin' }}</span>
+            </div>
+        </div>
+        <form method="POST" action="{{ url_for('admin_delete_announcement', ann_id=a.id) }}"
+              onsubmit="return confirm('Delete this announcement?')">
+            <button type="submit" class="topbar-btn btn-danger" style="margin-left:12px;">
+                <i class="fas fa-trash"></i>
+            </button>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state" style="padding:60px;">
+    <i class="fas fa-bullhorn" style="font-size:48px;opacity:.2;color:var(--primary);margin-bottom:16px;"></i>
+    <p>No announcements yet. Create one to notify all students!</p>
+</div>
+{% endif %}
+
+<!-- New Announcement Modal -->
+<div class="modal-backdrop" id="newAnnouncementModal">
+    <div class="modal-box">
+        <div class="modal-title"><i class="fas fa-bullhorn" style="color:var(--primary);margin-right:8px;"></i> New Announcement</div>
+        <form method="POST" action="{{ url_for('admin_announcements') }}">
+            <div class="form-group">
+                <label class="form-label">Type</label>
+                <div class="type-selector" id="typeSel">
+                    <button type="button" class="type-opt selected-info" onclick="selectType(this,'info')">ℹ️ Info</button>
+                    <button type="button" class="type-opt" onclick="selectType(this,'urgent')">🚨 Urgent</button>
+                    <button type="button" class="type-opt" onclick="selectType(this,'success')">✅ Success</button>
+                    <button type="button" class="type-opt" onclick="selectType(this,'warning')">⚠️ Warning</button>
+                </div>
+                <input type="hidden" name="type" id="typeInput" value="info">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Title</label>
+                <input type="text" name="title" class="form-control" placeholder="e.g. Registration closes tomorrow!" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Message</label>
+                <textarea name="message" class="form-control" placeholder="Write your announcement here..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Expires On (optional)</label>
+                <input type="date" name="expires_at" class="form-control">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="topbar-btn btn-ghost"
+                        onclick="document.getElementById('newAnnouncementModal').style.display='none'">
+                    Cancel
+                </button>
+                <button type="submit" class="topbar-btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Post Announcement
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function selectType(btn, type) {
+    document.querySelectorAll('.type-opt').forEach(b => b.className = 'type-opt');
+    btn.classList.add('selected-' + type);
+    document.getElementById('typeInput').value = type;
+}
+// Close modal on backdrop click
+document.getElementById('newAnnouncementModal').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+});
+</script>
+{% endblock %}

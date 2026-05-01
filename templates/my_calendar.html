@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}My Calendar – FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cal-page-header {
+        background: linear-gradient(135deg, #FF5555 0%, #FF7777 100%);
+        border-radius: 20px;
+        padding: 2rem 2.5rem;
+        color: white;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 10px 30px rgba(255,85,85,0.3);
+    }
+    .cal-page-header h2 { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 900; margin: 0; }
+    .cal-page-header p  { margin: 0; opacity: .88; font-size: .95rem; }
+    .cal-page-header-icon { font-size: 3.5rem; opacity: .2; }
+
+    .cal-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        max-width: 1000px;
+        margin: 0 auto 2rem;
+    }
+
+    /* Nav */
+    .cal-nav-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .cal-month-title { font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 700; color: #FF5555; }
+    .cal-nav-btn {
+        width: 42px; height: 42px;
+        border-radius: 50%;
+        border: 2px solid #FF5555;
+        background: white;
+        color: #FF5555;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: all .2s;
+    }
+    .cal-nav-btn:hover { background: linear-gradient(135deg,#FF5555,#FF7777); color: white; border-color: transparent; transform: scale(1.08); box-shadow: 0 4px 14px rgba(255,85,85,.3); }
+
+    /* Day labels */
+    .cal-day-row { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-bottom: 8px; }
+    .cal-day-label { background: linear-gradient(135deg,#FF5555,#FF7777); color: white; text-align: center; font-size: .78rem; font-weight: 700; padding: 9px 0; border-radius: 10px; letter-spacing: .04em; }
+
+    /* Grid */
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; }
+
+    .cal-cell {
+        background: #F7F8F0;
+        border: 1.5px solid #E8E8E0;
+        border-radius: 12px;
+        min-height: 80px;
+        padding: 6px 8px;
+        cursor: pointer;
+        transition: all .18s;
+        overflow: hidden;
+    }
+    .cal-cell:hover { background: #EDEEE6; border-color: #FF5555; transform: scale(1.03); box-shadow: 0 6px 16px rgba(255,85,85,.15); z-index: 2; position: relative; }
+    .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+    .cal-cell.today { background: linear-gradient(135deg,#fff5f5,#ffe8e8); border: 2px solid #FF5555; box-shadow: 0 4px 16px rgba(255,85,85,.2); }
+
+    .date-num { font-size: .82rem; font-weight: 700; color: #FF5555; display: block; margin-bottom: 3px; }
+
+    /* Event chips — THE KEY FIX: visible on each cell */
+    .event-chip-mini {
+        font-size: .58rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+        display: block;
+        margin-top: 2px;
+        line-height: 1.4;
+    }
+    .chip-Sports     { background: rgba(255,85,85,0.12);  color: #FF5555; }
+    .chip-Cultural   { background: rgba(59,130,246,0.12); color: #2563EB; }
+    .chip-Technical  { background: rgba(6,214,160,0.12);  color: #059669; }
+    .chip-Workshop   { background: rgba(255,183,3,0.15);  color: #92600A; }
+    .chip-Other      { background: rgba(107,114,128,0.1); color: #4B5563; }
+    .chip-registered { background: rgba(255,85,85,0.18);  color: #FF5555; font-style: italic; }
+
+    .more-dots { display: flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+    .edot      { width: 6px; height: 6px; border-radius: 50%; }
+    .edot-Sports     { background: #FF5555; }
+    .edot-Cultural   { background: #3B82F6; }
+    .edot-Technical  { background: #06D6A0; }
+    .edot-Workshop   { background: #FFB703; }
+    .edot-Other      { background: #9ca3af; }
+
+    /* Legend */
+    .legend-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid #F0F0F0; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: .8rem; color: #666; font-weight: 500; }
+    .legend-today { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg,#FF5555,#FF7777); display: inline-block; }
+
+    /* Detail Panel */
+    .detail-panel { background: white; border-radius: 20px; padding: 1.5rem 2rem; box-shadow: 0 10px 40px rgba(0,0,0,0.08); max-width: 1000px; margin: 0 auto 2rem; display: none; animation: fadeUp .3s ease; }
+    .detail-panel.show { display: block; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .detail-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 700; color: #FF5555; margin-bottom: 1rem; padding-bottom: .8rem; border-bottom: 2px solid #F7F8F0; }
+
+    .event-detail-card { background: #F7F8F0; border: 1.5px solid #E8E8E0; border-radius: 14px; padding: 1rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; transition: all .2s; }
+    .event-detail-card:hover { border-color: #FF5555; box-shadow: 0 4px 12px rgba(255,85,85,.1); }
+    .event-cat-badge { font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+    .event-detail-name { font-weight: 700; font-size: .93rem; color: #1A1A2E; }
+
+    .view-btn { background: linear-gradient(135deg,#FF5555,#FF7777); color: white !important; border: none; padding: .4rem 1.1rem; border-radius: 20px; font-size: .78rem; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; transition: all .2s; display: inline-block; }
+    .view-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,85,85,.3); }
+    .registered-badge { background: linear-gradient(135deg,#06D6A0,#00B894); color: white; font-size: .72rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+
+    .no-events-msg { text-align: center; color: #bbb; padding: 2rem 0; }
+    .no-events-msg i { font-size: 2.5rem; color: #E8E8E0; display: block; margin-bottom: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="cal-page-header">
+        <div>
+            <h2><i class="fas fa-calendar-alt" style="margin-right:.5rem;"></i>My Event Calendar</h2>
+            <p>All your upcoming and registered events in one place</p>
+        </div>
+        <div class="cal-page-header-icon">📅</div>
+    </div>
+
+    <div class="cal-card">
+        <div class="cal-nav-row">
+            <button class="cal-nav-btn" id="prev-month">&#8592;</button>
+            <div class="cal-month-title" id="cal-title">Loading…</div>
+            <button class="cal-nav-btn" id="next-month">&#8594;</button>
+        </div>
+
+        <div class="cal-day-row">
+            <div class="cal-day-label">Mon</div>
+            <div class="cal-day-label">Tue</div>
+            <div class="cal-day-label">Wed</div>
+            <div class="cal-day-label">Thu</div>
+            <div class="cal-day-label">Fri</div>
+            <div class="cal-day-label">Sat</div>
+            <div class="cal-day-label">Sun</div>
+        </div>
+
+        <div class="cal-grid" id="cal-grid">
+            <div style="grid-column:1/-1;text-align:center;padding:2.5rem;color:#aaa;">
+                <i class="fas fa-spinner fa-spin" style="color:#FF5555;font-size:1.8rem;"></i>
+                <p style="margin-top:.75rem;">Loading calendar…</p>
+            </div>
+        </div>
+
+        <div class="legend-row">
+            <div class="legend-item"><span class="edot edot-Sports"></span> Sports</div>
+            <div class="legend-item"><span class="edot edot-Cultural"></span> Cultural</div>
+            <div class="legend-item"><span class="edot edot-Technical"></span> Technical</div>
+            <div class="legend-item"><span class="edot edot-Workshop"></span> Workshop</div>
+            <div class="legend-item"><span class="legend-today"></span> Today</div>
+            <div class="legend-item">
+                <span style="background:rgba(6,214,160,0.2);color:#059669;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:10px;">✓</span> Registered
+            </div>
+        </div>
+    </div>
+
+    <div class="detail-panel" id="detail-panel">
+        <div class="detail-title" id="detail-date-title"></div>
+        <div id="detail-events-list"></div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+const CAT_STYLE = {
+    Sports:    { bg:'rgba(255,85,85,0.1)',   color:'#FF5555' },
+    Cultural:  { bg:'rgba(59,130,246,0.1)',  color:'#2563EB' },
+    Technical: { bg:'rgba(6,214,160,0.1)',   color:'#059669' },
+    Workshop:  { bg:'rgba(255,183,3,0.12)',  color:'#92600A' },
+    Other:     { bg:'rgba(107,114,128,0.1)', color:'#4B5563' },
+};
+
+let curYear  = new Date().getFullYear();
+let curMonth = new Date().getMonth() + 1;
+let eventMap = {};
+
+const todayStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+})();
+
+async function loadEvents(year, month) {
+    eventMap = {};
+    try {
+        const res  = await fetch(`/api/calendar-events?year=${year}&month=${month}`);
+        const data = await res.json();
+        (data.events || []).forEach(ev => {
+            if (!eventMap[ev.event_date]) eventMap[ev.event_date] = [];
+            eventMap[ev.event_date].push(ev);
+        });
+    } catch(e) { console.error(e); }
+    renderCalendar();
+}
+
+function renderCalendar() {
+    document.getElementById('cal-title').textContent = `${MONTHS[curMonth-1]} ${curYear}`;
+
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+    hideDetail();
+
+    const firstDay    = new Date(curYear, curMonth-1, 1).getDay();
+    const offset      = firstDay === 0 ? 6 : firstDay - 1;
+    const daysInMonth = new Date(curYear, curMonth, 0).getDate();
+
+    for (let i = 0; i < offset; i++) {
+        const e = document.createElement('div');
+        e.className = 'cal-cell empty';
+        grid.appendChild(e);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${curYear}-${String(curMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const evs     = eventMap[dateStr] || [];
+        const isToday = dateStr === todayStr;
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell' + (isToday ? ' today' : '');
+
+        // Date number
+        const num = document.createElement('span');
+        num.className = 'date-num';
+        num.innerHTML = d + (isToday ? ' <i class="fas fa-circle" style="font-size:.35rem;vertical-align:middle;"></i>' : '');
+        cell.appendChild(num);
+
+        // Show up to 2 event name chips
+        evs.slice(0, 2).forEach(ev => {
+            const chip = document.createElement('span');
+            const cls  = ev.is_registered ? 'chip-registered' : `chip-${ev.category}`;
+            chip.className = `event-chip-mini ${cls}`;
+            chip.textContent = (ev.is_registered ? '✓ ' : '') + ev.event_name;
+            cell.appendChild(chip);
+        });
+
+        // If more than 2, show as dots
+        if (evs.length > 2) {
+            const dots = document.createElement('div');
+            dots.className = 'more-dots';
+            evs.slice(2).forEach(ev => {
+                const dot = document.createElement('span');
+                dot.className = `edot edot-${ev.category}`;
+                dots.appendChild(dot);
+            });
+            cell.appendChild(dots);
+        }
+
+        cell.addEventListener('click', () => showDetail(dateStr, d, evs));
+        grid.appendChild(cell);
+    }
+}
+
+function showDetail(dateStr, d, evs) {
+    const panel = document.getElementById('detail-panel');
+    const title = document.getElementById('detail-date-title');
+    const list  = document.getElementById('detail-events-list');
+
+    title.innerHTML = `<i class="fas fa-calendar-day" style="margin-right:.5rem;"></i>${MONTHS[curMonth-1]} ${d}, ${curYear}`;
+
+    if (!evs.length) {
+        list.innerHTML = `<div class="no-events-msg"><i class="fas fa-calendar-times"></i><p>No events on this day</p></div>`;
+    } else {
+        list.innerHTML = evs.map(ev => {
+            const s = CAT_STYLE[ev.category] || CAT_STYLE.Other;
+            return `
+            <div class="event-detail-card">
+                <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;">
+                    <span class="event-cat-badge" style="background:${s.bg};color:${s.color};">${ev.category}</span>
+                    <div class="event-detail-name">${ev.event_name}</div>
+                </div>
+                <div style="flex-shrink:0;">
+                    ${ev.is_registered
+                        ? '<span class="registered-badge"><i class="fas fa-check"></i> Registered</span>'
+                        : `<a href="/event/${ev.id}" class="view-btn">View Event →</a>`}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    panel.classList.add('show');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function hideDetail() {
+    document.getElementById('detail-panel').classList.remove('show');
+}
+
+document.getElementById('prev-month').addEventListener('click', () => {
+    curMonth--;
+    if (curMonth < 1) { curMonth = 12; curYear--; }
+    loadEvents(curYear, curMonth);
+});
+document.getElementById('next-month').addEventListener('click', () => {
+    curMonth++;
+    if (curMonth > 12) { curMonth = 1; curYear++; }
+    loadEvents(curYear, curMonth);
+});
+
+loadEvents(curYear, curMonth);
+</script>
+{% endblock %}

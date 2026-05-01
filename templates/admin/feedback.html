@@ -1,0 +1,178 @@
+{% extends 'admin/base.html' %}
+{% block title %}Feedback & Ratings{% endblock %}
+{% block page_title %}Feedback & Ratings{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+.star-display { color: #F59E0B; font-size: 14px; letter-spacing: 2px; }
+.star-empty   { color: #E5E7EB; }
+
+.rating-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.rating-bar-label { font-size: 13px; font-weight: 600; min-width: 50px; display: flex; align-items: center; gap: 4px; }
+.rating-bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 20px; overflow: hidden; }
+.rating-bar-fill { height: 100%; border-radius: 20px; background: #F59E0B; }
+.rating-bar-count { font-size: 12px; color: var(--text-muted); min-width: 28px; text-align: right; }
+
+.event-rating-card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 20px 24px;
+    transition: all .2s; margin-bottom: 14px;
+}
+.event-rating-card:hover { box-shadow: var(--shadow); }
+
+.big-rating {
+    font-size: 48px; font-weight: 800;
+    color: var(--primary); line-height: 1;
+    font-family: 'Syne', sans-serif;
+}
+
+.feedback-item {
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+}
+.feedback-item:last-child { border-bottom: none; }
+.feedback-stars { color: #F59E0B; font-size: 12px; margin-bottom: 4px; }
+.feedback-text  { font-size: 13px; color: var(--text); line-height: 1.5; }
+.feedback-meta  { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+.avg-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 12px; border-radius: 20px;
+    background: rgba(245,158,11,.1); color: #D97706;
+    font-size: 13px; font-weight: 700;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Overall stats -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;">
+    <div class="stat-card yellow">
+        <div class="stat-icon orange"><i class="fas fa-star"></i></div>
+        <div class="stat-value">{{ overall_avg | round(1) }}</div>
+        <div class="stat-label">Overall Rating</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-icon green"><i class="fas fa-comment"></i></div>
+        <div class="stat-value">{{ total_feedback }}</div>
+        <div class="stat-label">Total Reviews</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon blue"><i class="fas fa-thumbs-up"></i></div>
+        <div class="stat-value">{{ positive_count }}</div>
+        <div class="stat-label">Positive (4-5★)</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-icon red"><i class="fas fa-thumbs-down"></i></div>
+        <div class="stat-value">{{ negative_count }}</div>
+        <div class="stat-label">Needs Work (1-2★)</div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px;">
+
+    <!-- Rating distribution -->
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Rating Distribution</div>
+            <div class="avg-badge"><i class="fas fa-star"></i> {{ overall_avg | round(1) }} avg</div>
+        </div>
+        <div class="card-body" style="padding-top:0;">
+            {% for stars in [5,4,3,2,1] %}
+            {% set count = rating_dist.get(stars, 0) %}
+            <div class="rating-bar-row">
+                <div class="rating-bar-label">
+                    {{ stars }} <i class="fas fa-star" style="color:#F59E0B;font-size:11px;"></i>
+                </div>
+                <div class="rating-bar-track">
+                    <div class="rating-bar-fill"
+                         style="width:{{ ((count / (total_feedback or 1)) * 100)|round|int }}%;"></div>
+                </div>
+                <div class="rating-bar-count">{{ count }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Ratings trend chart -->
+    <div class="card">
+        <div class="card-header mb-4">
+            <div class="card-title">Top Rated Events</div>
+        </div>
+        <div class="card-body" style="padding-top:0;">
+            {% for ev in top_rated_events %}
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+                <div style="flex:1;">
+                    <div style="font-size:13px;font-weight:700;">{{ ev.event_name }}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">{{ ev.feedback_count }} reviews</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:18px;font-weight:800;color:#F59E0B;">{{ ev.avg_rating | round(1) }}</div>
+                    <div style="font-size:10px;color:var(--text-muted);">
+                        {% for i in range(ev.avg_rating | round | int) %}★{% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state"><i class="fas fa-star"></i><p>No rated events yet</p></div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Per-event feedback -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Event Feedback Details</div>
+        <select id="eventFilter" class="form-control" style="width:220px;padding:7px 12px;font-size:13px;"
+                onchange="filterEvent(this.value)">
+            <option value="all">All Events</option>
+            {% for ev in events_with_feedback %}
+            <option value="{{ ev.id }}">{{ ev.event_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="card-body" style="padding-top:16px;">
+        {% if feedback_list %}
+        {% for fb in feedback_list %}
+        <div class="feedback-item" data-event="{{ fb.event_id }}">
+            <div style="display:flex;justify-content:space-between;align-items:start;">
+                <div>
+                    <div class="feedback-stars">
+                        {% for i in range(fb.rating) %}★{% endfor %}{% for i in range(5 - fb.rating) %}<span style="color:#E5E7EB;">★</span>{% endfor %}
+                        <span style="font-size:11px;color:var(--text-muted);margin-left:6px;">{{ fb.rating }}/5</span>
+                    </div>
+                    {% if fb.comment %}
+                    <div class="feedback-text">{{ fb.comment }}</div>
+                    {% endif %}
+                    <div class="feedback-meta">
+                        <i class="fas fa-user"></i> {{ fb.user_name }} &nbsp;·&nbsp;
+                        <i class="fas fa-calendar"></i> {{ fb.event_name }} &nbsp;·&nbsp;
+                        <i class="fas fa-clock"></i> {{ fb.created_at.strftime('%d %b %Y') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-comment-slash" style="font-size:40px;opacity:.2;color:var(--primary);margin-bottom:12px;"></i>
+            <p>No feedback submitted yet. Ratings will appear here after events.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function filterEvent(val) {
+    document.querySelectorAll('.feedback-item').forEach(el => {
+        el.style.display = (val === 'all' || el.dataset.event === val) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

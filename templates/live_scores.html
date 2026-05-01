@@ -1,0 +1,623 @@
+{% extends "base.html" %}
+{% block title %}Live Scores – FestHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Page Header ─────────────────────────────────────────── */
+    .page-header {
+        background: linear-gradient(135deg, #FF5555 0%, #FF7777 100%);
+        border-radius: 24px;
+        padding: 2rem 2.5rem;
+        color: white;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 10px 30px rgba(255,85,85,0.3);
+    }
+    .page-header h2 {
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem; font-weight: 900; margin: 0;
+    }
+    .page-header p { margin: 4px 0 0; opacity: .9; font-size: 1rem; }
+
+    .live-pill-header {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(255,255,255,0.2);
+        border: 1.5px solid rgba(255,255,255,0.4);
+        color: white; font-size: .75rem; font-weight: 700;
+        padding: 5px 14px; border-radius: 20px;
+        letter-spacing: .05em; margin-bottom: 8px;
+    }
+    .live-blink {
+        width: 8px; height: 8px; border-radius: 50%;
+        background: white; display: inline-block;
+        animation: blink 1.2s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+    .last-updated {
+        font-size: .78rem; opacity: .75;
+    }
+
+    /* ── Filter Tabs ─────────────────────────────────────────── */
+    .filter-tabs {
+        display: flex; gap: 10px; flex-wrap: wrap;
+        margin-bottom: 1.8rem;
+    }
+    .filter-tab {
+        background: white;
+        border: 2px solid #E0E2D8;
+        color: #666;
+        padding: 8px 20px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: .9rem;
+        cursor: pointer;
+        transition: all .2s;
+        font-family: 'Outfit', sans-serif;
+        display: flex; align-items: center; gap: 6px;
+    }
+    .filter-tab:hover {
+        border-color: #FF5555;
+        color: #FF5555;
+    }
+    .filter-tab.active {
+        background: linear-gradient(135deg, #FF5555, #FF7777);
+        border-color: transparent;
+        color: white;
+        box-shadow: 0 4px 12px rgba(255,85,85,.25);
+    }
+
+    /* ── Match Ticket Card ───────────────────────────────────── */
+    .matches-list { display: flex; flex-direction: column; gap: 1.2rem; }
+
+    .match-ticket {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+        transition: all .25s;
+        border: 1.5px solid #F0F0E8;
+    }
+    .match-ticket:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(255,85,85,.13);
+        border-color: #FF5555;
+    }
+
+    /* Ticket top strip (coloured by status) */
+    .ticket-strip {
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .ticket-strip.live      { background: linear-gradient(135deg, #FF5555 0%, #FF7777 100%); }
+    .ticket-strip.upcoming  { background: linear-gradient(135deg, #FFB347 0%, #FFD080 100%); }
+    .ticket-strip.completed { background: linear-gradient(135deg, #06D6A0 0%, #00B894 100%); }
+
+    .sport-name {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.2rem; font-weight: 700; color: white;
+        display: flex; align-items: center; gap: 8px;
+    }
+    .sport-emoji { font-size: 1.4rem; }
+
+    .status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(255,255,255,0.25);
+        border: 1.5px solid rgba(255,255,255,0.5);
+        color: white; font-size: .8rem; font-weight: 700;
+        padding: 5px 14px; border-radius: 20px;
+        letter-spacing: .04em;
+    }
+
+    /* Ticket body */
+    .ticket-body {
+        padding: 24px 28px;
+    }
+
+    /* Score section */
+    .score-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        margin-bottom: 20px;
+    }
+    .team-block {
+        flex: 1;
+        text-align: center;
+        padding: 0 16px;
+    }
+    .team-name-big {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1A1A2E;
+        margin-bottom: 10px;
+        line-height: 1.2;
+    }
+    .score-big {
+        font-family: 'Playfair Display', serif;
+        font-size: 4rem;
+        font-weight: 900;
+        line-height: 1;
+        color: #1A1A2E;
+    }
+    .score-big.winner { color: #FF5555; }
+    .score-big.upcoming-score { color: #ccc; font-size: 2.5rem; }
+
+    .vs-divider {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 20px;
+        position: relative;
+    }
+    .vs-divider::before,
+    .vs-divider::after {
+        content: '';
+        display: block;
+        width: 1px; height: 40px;
+        background: #E0E2D8;
+    }
+    .vs-text {
+        font-size: 1rem; font-weight: 800;
+        color: #ccc; padding: 6px 0;
+        letter-spacing: .05em;
+    }
+
+    /* Ticket footer info row */
+    .ticket-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 28px;
+        background: #F7F8F0;
+        border-top: 1px dashed #E0E2D8;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .ticket-info-item {
+        display: flex; align-items: center; gap: 6px;
+        font-size: .85rem; color: #666; font-weight: 500;
+    }
+    .ticket-info-item i { color: #FF5555; font-size: .8rem; }
+
+    .pts-badge {
+        background: linear-gradient(135deg, #FF5555, #FF7777);
+        color: white; font-size: .78rem; font-weight: 700;
+        padding: 5px 14px; border-radius: 20px;
+        display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pts-badge-green {
+        background: linear-gradient(135deg, #06D6A0, #00B894);
+        color: white; font-size: .78rem; font-weight: 700;
+        padding: 5px 14px; border-radius: 20px;
+        display: inline-flex; align-items: center; gap: 4px;
+    }
+
+    /* Hype reactions */
+    .hype-row {
+        display: flex; gap: 8px; flex-wrap: wrap;
+        padding: 12px 28px 16px;
+        border-top: 1px solid #F0F0E8;
+        align-items: center;
+    }
+    .hype-label {
+        font-size: .78rem; font-weight: 600;
+        color: #999; margin-right: 4px;
+    }
+    .hype-btn {
+        background: #F7F8F0; border: 1.5px solid #E0E2D8;
+        border-radius: 50px; padding: 6px 14px;
+        font-size: .9rem; cursor: pointer;
+        transition: all .15s; display: flex;
+        align-items: center; gap: 5px;
+        font-family: 'Outfit', sans-serif;
+    }
+    .hype-btn:hover, .hype-btn.active {
+        border-color: #FF5555;
+        background: #FFF0F0;
+        transform: scale(1.08);
+    }
+    .hype-count { font-size: .72rem; font-weight: 700; color: #888; }
+
+    /* Predict button */
+    .predict-btn-wrap { padding: 0 28px 18px; }
+    .predict-btn {
+        background: linear-gradient(135deg, #FFB347, #FFD080);
+        color: white; border: none;
+        padding: 10px 24px; border-radius: 50px;
+        font-size: .9rem; font-weight: 700;
+        cursor: pointer; font-family: 'Outfit', sans-serif;
+        transition: all .2s; display: inline-flex;
+        align-items: center; gap: 8px;
+        box-shadow: 0 4px 12px rgba(255,179,71,.3);
+    }
+    .predict-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(255,179,71,.4);
+    }
+
+    /* Empty / loading states */
+    .no-matches {
+        background: white; border-radius: 20px;
+        padding: 4rem 2rem; text-align: center;
+        box-shadow: 0 4px 16px rgba(0,0,0,.06);
+        color: #aaa;
+    }
+    .no-matches i { font-size: 3.5rem; color: #FFE0E0; margin-bottom: 1rem; display: block; }
+    .no-matches p { font-size: 1rem; }
+    .no-matches a { color: #FF5555; font-weight: 600; }
+
+    /* Predict Modal */
+    .modal-overlay {
+        display: none; position: fixed;
+        inset: 0; background: rgba(0,0,0,0.45);
+        z-index: 9000; align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+        background: white; border-radius: 24px;
+        padding: 2rem; max-width: 440px; width: 90%;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        animation: popIn .25s ease;
+    }
+    @keyframes popIn {
+        from { transform: scale(.9); opacity: 0; }
+        to   { transform: scale(1);  opacity: 1; }
+    }
+    .modal-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 1.4rem; font-weight: 900;
+        color: #1A1A2E; margin-bottom: .4rem;
+    }
+    .modal-sub { font-size: .88rem; color: #888; margin-bottom: 1.5rem; }
+    .predict-options { display: flex; gap: 10px; }
+    .predict-option {
+        flex: 1; padding: 16px 10px; border-radius: 16px;
+        border: 2px solid #E0E2D8; background: #F7F8F0;
+        cursor: pointer; text-align: center;
+        font-weight: 700; font-size: .9rem;
+        transition: all .18s; font-family: 'Outfit', sans-serif;
+    }
+    .predict-option:hover {
+        border-color: #FF5555;
+        background: #FFF0F0;
+        color: #FF5555;
+        transform: translateY(-2px);
+    }
+    .predict-option .opt-emoji { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+    .modal-close {
+        background: #F7F8F0; border: none;
+        width: 32px; height: 32px; border-radius: 50%;
+        cursor: pointer; font-size: 1rem; color: #888;
+        float: right; margin-top: -8px;
+        display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Toast */
+    .toast-wrap {
+        position: fixed; bottom: 24px; right: 24px;
+        z-index: 9999; display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+        background: #1A1A2E; color: white;
+        padding: 12px 20px; border-radius: 12px;
+        font-size: .9rem; font-weight: 500;
+        box-shadow: 0 8px 24px rgba(0,0,0,.2);
+        animation: slideUp .3s ease;
+        display: flex; align-items: center; gap: 10px;
+    }
+    .toast.success { background: linear-gradient(135deg, #06D6A0, #00B894); }
+    .toast.error   { background: linear-gradient(135deg, #FF5555, #FF7777); }
+    @keyframes slideUp {
+        from { transform: translateY(20px); opacity: 0; }
+        to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    @media (max-width: 640px) {
+        .score-big { font-size: 2.8rem; }
+        .ticket-body { padding: 20px 16px; }
+        .ticket-footer { padding: 12px 16px; }
+        .hype-row { padding: 10px 16px 14px; }
+        .predict-btn-wrap { padding: 0 16px 14px; }
+        .vs-divider { padding: 0 10px; }
+        .team-name-big { font-size: .95rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <div class="live-pill-header">
+                <span class="live-blink"></span> LIVE UPDATES
+            </div>
+            <h2>🏆 Live Scores</h2>
+            <p>Real-time updates from Agnel Ground &nbsp;·&nbsp;
+               <span class="last-updated" id="last-updated">Connecting…</span>
+            </p>
+        </div>
+        <div style="font-size:4rem;opacity:.2;">🏟️</div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs" id="sport-filter">
+        <button class="filter-tab active" data-sport="all">🎯 All Sports</button>
+        <button class="filter-tab" data-sport="Football">⚽ Football</button>
+        <button class="filter-tab" data-sport="Basketball">🏀 Basketball</button>
+        <button class="filter-tab" data-sport="Cricket">🏏 Cricket</button>
+        <button class="filter-tab" data-sport="Volleyball">🏐 Volleyball</button>
+        <button class="filter-tab" data-sport="Badminton">🏸 Badminton</button>
+    </div>
+
+    <!-- Matches -->
+    <div class="matches-list" id="matches-container">
+        <div class="no-matches">
+            <i class="fas fa-spinner fa-spin" style="color:#FF5555;"></i>
+            <p>Loading matches…</p>
+        </div>
+    </div>
+
+</div>
+
+<!-- Predict Modal -->
+<div class="modal-overlay" id="predictModal">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closePredict()">✕</button>
+        <div class="modal-title">🎯 Predict & Win</div>
+        <p class="modal-sub">Pick the winner before the match — correct prediction earns <strong>+5 bonus points!</strong></p>
+        <div class="predict-options" id="predict-options"></div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const SPORT_EMOJI = {
+    Football:'⚽', Basketball:'🏀', Cricket:'🏏',
+    Volleyball:'🏐', Badminton:'🏸', 'Table Tennis':'🏓', Other:'🎯'
+};
+const HYPE_EMOJIS = { fire:'🔥', clap:'👏', shock:'😱', heart:'❤️', goat:'🐐' };
+
+let currentFilter   = 'all';
+let currentMatchId  = null;
+let currentTeamA    = '';
+let currentTeamB    = '';
+
+// ── Fetch & render ────────────────────────────────────────────
+async function fetchMatches() {
+    try {
+        const res  = await fetch('/api/live-scores');
+        const data = await res.json();
+        renderMatches(data.matches || []);
+        document.getElementById('last-updated').textContent =
+            'Updated ' + new Date().toLocaleTimeString();
+    } catch(e) {}
+}
+
+function renderMatches(all) {
+    const matches = currentFilter === 'all'
+        ? all
+        : all.filter(m => m.sport === currentFilter);
+
+    const el = document.getElementById('matches-container');
+
+    if (!matches.length) {
+        el.innerHTML = `<div class="no-matches">
+            <i class="fas fa-futbol"></i>
+            <p>No ${currentFilter === 'all' ? '' : currentFilter} matches right now.<br>
+               <a href="#">Check back soon →</a></p>
+        </div>`;
+        return;
+    }
+
+    el.innerHTML = matches.map(m => buildTicket(m)).join('');
+    matches.forEach(m => { if (m.status === 'live') fetchReactions(m.id); });
+}
+
+function buildTicket(m) {
+    const emoji     = SPORT_EMOJI[m.sport] || '🎯';
+    const stripCls  = m.status === 'live' ? 'live' : m.status === 'upcoming' ? 'upcoming' : 'completed';
+
+    // Status badge label
+    let statusLabel = '';
+    if (m.status === 'live') {
+        statusLabel = `<span class="status-badge"><span class="live-blink"></span> LIVE ${m.match_context ? '· '+m.match_context : ''}</span>`;
+    } else if (m.status === 'upcoming') {
+        statusLabel = `<span class="status-badge">⏰ ${m.scheduled_at || 'Upcoming'}</span>`;
+    } else {
+        if (m.winner === 'A') statusLabel = `<span class="status-badge">✅ ${m.team_a} Won</span>`;
+        else if (m.winner === 'B') statusLabel = `<span class="status-badge">✅ ${m.team_b} Won</span>`;
+        else if (m.winner === 'draw') statusLabel = `<span class="status-badge">🤝 Draw</span>`;
+        else statusLabel = `<span class="status-badge">✅ Completed</span>`;
+    }
+
+    // Scores
+    const winA  = m.status === 'completed' && m.winner === 'A';
+    const winB  = m.status === 'completed' && m.winner === 'B';
+    const scoreA = m.status === 'upcoming'
+        ? `<div class="score-big upcoming-score">—</div>`
+        : `<div class="score-big ${winA ? 'winner' : ''}">${m.score_a}</div>`;
+    const scoreB = m.status === 'upcoming'
+        ? `<div class="score-big upcoming-score">—</div>`
+        : `<div class="score-big ${winB ? 'winner' : ''}">${m.score_b}</div>`;
+
+    // Footer right badge
+    let footerBadge = '';
+    if (m.status === 'completed') {
+        footerBadge = `<span class="pts-badge-green"><i class="fas fa-check-circle"></i> +${m.points_winner} pts awarded</span>`;
+    } else if (m.status === 'live') {
+        footerBadge = `<span class="pts-badge"><i class="fas fa-star"></i> Win = +${m.points_winner} pts</span>`;
+    } else {
+        footerBadge = `<span style="background:#FFF3E0;color:#E68A00;font-size:.78rem;font-weight:700;padding:5px 14px;border-radius:20px;">🏆 Win = +${m.points_winner} pts</span>`;
+    }
+
+    // Hype row (live matches only)
+    const hypeRow = m.status === 'live' ? `
+        <div class="hype-row" id="hype-row-${m.id}">
+            <span class="hype-label">React:</span>
+            ${Object.entries(HYPE_EMOJIS).map(([k,v]) => `
+                <button class="hype-btn" id="hype-${m.id}-${k}" onclick="sendHype(${m.id},'${k}')">
+                    ${v} <span class="hype-count" id="hcnt-${m.id}-${k}">0</span>
+                </button>`).join('')}
+        </div>` : '';
+
+    // Predict button (upcoming only)
+    const predictRow = m.status === 'upcoming' ? `
+        <div class="predict-btn-wrap">
+            <button class="predict-btn" onclick="openPredict(${m.id},'${m.team_a}','${m.team_b}')">
+                🎯 Predict Winner &nbsp;·&nbsp; +5 pts if correct
+            </button>
+        </div>` : '';
+
+    return `
+    <div class="match-ticket" data-sport="${m.sport}">
+        <!-- Coloured strip -->
+        <div class="ticket-strip ${stripCls}">
+            <div class="sport-name">
+                <span class="sport-emoji">${emoji}</span> ${m.sport}
+            </div>
+            ${statusLabel}
+        </div>
+
+        <!-- Score body -->
+        <div class="ticket-body">
+            <div class="score-row">
+                <div class="team-block">
+                    <div class="team-name-big">${m.team_a}</div>
+                    ${scoreA}
+                </div>
+                <div class="vs-divider">
+                    <span class="vs-text">VS</span>
+                </div>
+                <div class="team-block">
+                    <div class="team-name-big">${m.team_b}</div>
+                    ${scoreB}
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer info bar -->
+        <div class="ticket-footer">
+            <div style="display:flex;gap:20px;flex-wrap:wrap;">
+                <div class="ticket-info-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    ${m.venue || 'Agnel Ground'}
+                </div>
+                ${m.status === 'upcoming' && m.scheduled_at ? `
+                <div class="ticket-info-item">
+                    <i class="fas fa-clock"></i> ${m.scheduled_at}
+                </div>` : ''}
+            </div>
+            ${footerBadge}
+        </div>
+
+        ${hypeRow}
+        ${predictRow}
+    </div>`;
+}
+
+// ── Hype Reactions ────────────────────────────────────────────
+async function fetchReactions(matchId) {
+    try {
+        const res  = await fetch(`/api/match-reactions/${matchId}`);
+        const data = await res.json();
+        Object.keys(HYPE_EMOJIS).forEach(k => {
+            const cnt = document.getElementById(`hcnt-${matchId}-${k}`);
+            if (cnt) cnt.textContent = data.counts[k] || 0;
+            const btn = document.getElementById(`hype-${matchId}-${k}`);
+            if (btn) btn.classList.toggle('active', data.user_emoji === k);
+        });
+    } catch(e) {}
+}
+
+async function sendHype(matchId, emoji) {
+    try {
+        await fetch('/api/match-reaction', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ match_id: matchId, emoji })
+        });
+        fetchReactions(matchId);
+    } catch(e) {}
+}
+
+// ── Predict Modal ─────────────────────────────────────────────
+function openPredict(matchId, teamA, teamB) {
+    currentMatchId = matchId;
+    currentTeamA   = teamA;
+    currentTeamB   = teamB;
+    document.getElementById('predict-options').innerHTML = `
+        <button class="predict-option" onclick="submitPredict('A')">
+            <span class="opt-emoji">🏅</span>${teamA}
+        </button>
+        <button class="predict-option" onclick="submitPredict('draw')">
+            <span class="opt-emoji">🤝</span>Draw
+        </button>
+        <button class="predict-option" onclick="submitPredict('B')">
+            <span class="opt-emoji">🏅</span>${teamB}
+        </button>`;
+    document.getElementById('predictModal').classList.add('show');
+}
+
+function closePredict() {
+    document.getElementById('predictModal').classList.remove('show');
+}
+
+async function submitPredict(choice) {
+    closePredict();
+    try {
+        const res  = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ match_id: currentMatchId, predicted: choice })
+        });
+        const data = await res.json();
+        if (data.success) showToast('🎯 Prediction locked! +5 pts if correct.', 'success');
+        else showToast(data.error || 'Could not save prediction.', 'error');
+    } catch(e) { showToast('Error saving prediction.', 'error'); }
+}
+
+// ── Filter tabs ───────────────────────────────────────────────
+document.getElementById('sport-filter').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-tab');
+    if (!btn) return;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.sport;
+    fetchMatches();
+});
+
+// Click outside modal to close
+document.getElementById('predictModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('predictModal')) closePredict();
+});
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+    const wrap = document.getElementById('toast-wrap');
+    const t    = document.createElement('div');
+    t.className = `toast ${type}`;
+    t.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'times-circle' : 'info-circle'}"></i> ${msg}`;
+    wrap.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+}
+
+// ── Init ──────────────────────────────────────────────────────
+fetchMatches();
+setInterval(fetchMatches, 10000);
+</script>
+{% endblock %}

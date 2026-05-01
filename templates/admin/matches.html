@@ -1,0 +1,349 @@
+{% extends 'admin/base.html' %}
+{% block title %}Match Manager{% endblock %}
+{% block page_title %}Live Match Manager{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('admin_create_match') }}" class="topbar-btn btn-primary">
+    <i class="fas fa-plus"></i> New Match
+</a>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Match Ticket ─────────────────────────────────────────── */
+.match-ticket {
+    background: var(--card);
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    transition: transform .2s, box-shadow .2s;
+}
+.match-ticket:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+/* Coloured header strip */
+.ticket-strip {
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.ticket-strip.live      { background: linear-gradient(135deg,#FF5555,#FF7777); }
+.ticket-strip.upcoming  { background: linear-gradient(135deg,#F59E0B,#FCD34D); }
+.ticket-strip.completed { background: linear-gradient(135deg,#10B981,#34D399); }
+
+.strip-sport {
+    font-weight: 800; color: white; font-size: 15px;
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Syne', sans-serif;
+}
+.strip-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,0.25);
+    border: 1.5px solid rgba(255,255,255,0.45);
+    color: white; font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 20px;
+}
+.live-blink {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: white; display: inline-block;
+    animation: blink 1.2s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* Score body */
+.ticket-body { padding: 20px 24px 12px; }
+.score-row   { display: flex; align-items: center; justify-content: center; }
+.team-col    { flex: 1; text-align: center; }
+.team-name-big { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.score-big {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px; font-weight: 800; line-height: 1;
+    color: var(--text);
+}
+.score-big.winner { color: var(--primary); }
+.score-big.dash   { color: var(--border); font-size: 32px; }
+.vs-col { padding: 0 20px; text-align: center; }
+.vs-line { width: 1px; height: 40px; background: var(--border); margin: 4px auto; }
+.vs-text { font-size: 11px; font-weight: 800; color: var(--text-muted); letter-spacing: .05em; }
+
+/* Footer */
+.ticket-footer {
+    padding: 8px 24px 14px;
+    display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.ticket-info {
+    font-size: 12px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 5px;
+}
+.ticket-info i { color: var(--primary); font-size: 11px; }
+.pts-chip {
+    font-size: 11px; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,85,85,.1); color: var(--primary);
+    display: inline-flex; align-items: center; gap: 4px;
+}
+.pts-chip.green { background: rgba(16,185,129,.1); color: #059669; }
+
+/* Toggle edit button */
+.toggle-edit-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; padding: 10px; background: var(--bg);
+    border: none; border-top: 1px solid var(--border);
+    font-size: 12px; font-weight: 700; color: var(--text-muted);
+    cursor: pointer; transition: all .2s; gap: 6px;
+    font-family: 'DM Sans', sans-serif;
+}
+.toggle-edit-btn:hover { background: var(--border); color: var(--text); }
+.toggle-edit-btn.active { color: var(--primary); background: rgba(255,85,85,.05); }
+
+/* Edit Panel */
+.edit-panel {
+    padding: 16px 20px 20px;
+    background: var(--bg);
+    border-top: 1px dashed var(--border);
+    display: none;
+}
+.edit-panel.open { display: block; }
+.edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px; margin-bottom: 12px;
+}
+.edit-label {
+    font-size: 11px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: 5px; display: block;
+}
+.edit-input, .edit-select {
+    width: 100%; padding: 9px 12px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: white; transition: border-color .2s;
+}
+.edit-input:focus, .edit-select:focus { outline: none; border-color: var(--primary); }
+.edit-actions { display: flex; gap: 10px; }
+
+/* Filter tabs */
+.filter-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+.filter-tab {
+    padding: 6px 16px; border-radius: 20px;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all .2s; color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+}
+.filter-tab:hover { border-color: var(--primary); color: var(--primary); }
+.filter-tab.active {
+    background: var(--primary); color: white;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(255,85,85,.25);
+}
+
+/* Grid */
+.matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(440px,1fr));
+    gap: 4px;
+}
+.empty-match {
+    grid-column: 1/-1; text-align: center;
+    padding: 60px 20px; color: var(--text-muted);
+}
+.empty-match i { font-size: 48px; opacity:.2; color: var(--primary); margin-bottom:16px; display:block; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="alerts">
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }}"><i class="fas fa-info-circle"></i> {{ msg }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Filter Tabs -->
+<div class="filter-tabs" id="filterTabs">
+    <button class="filter-tab active" data-status="all">🎯 All</button>
+    <button class="filter-tab" data-status="live">🔴 Live</button>
+    <button class="filter-tab" data-status="upcoming">⏰ Upcoming</button>
+    <button class="filter-tab" data-status="completed">✅ Completed</button>
+</div>
+
+{% set sport_emojis = {
+    'Football':'⚽','Basketball':'🏀','Cricket':'🏏',
+    'Volleyball':'🏐','Badminton':'🏸','Table Tennis':'🏓','Other':'🎯'
+} %}
+
+{% if matches %}
+<div class="matches-grid">
+{% for match in matches %}
+<div class="match-ticket" data-status="{{ match.status }}">
+
+    <!-- Header strip -->
+    <div class="ticket-strip {{ match.status }}">
+        <div class="strip-sport">
+            {{ sport_emojis.get(match.sport, '🎯') }} {{ match.sport }}
+        </div>
+        {% if match.status == 'live' %}
+        <span class="strip-badge"><span class="live-blink"></span> LIVE{% if match.match_context %} · {{ match.match_context }}{% endif %}</span>
+        {% elif match.status == 'upcoming' %}
+        <span class="strip-badge">⏰ Upcoming</span>
+        {% else %}
+            {% if match.winner == 'A' %}<span class="strip-badge">✅ {{ match.team_a }} Won</span>
+            {% elif match.winner == 'B' %}<span class="strip-badge">✅ {{ match.team_b }} Won</span>
+            {% elif match.winner == 'draw' %}<span class="strip-badge">🤝 Draw</span>
+            {% else %}<span class="strip-badge">✅ Completed</span>{% endif %}
+        {% endif %}
+    </div>
+
+    <!-- Scores -->
+    <div class="ticket-body">
+        <div class="score-row">
+            <div class="team-col">
+                <div class="team-name-big">{{ match.team_a }}</div>
+                {% if match.status == 'upcoming' %}
+                <div class="score-big dash">—</div>
+                {% else %}
+                <div class="score-big {% if match.status=='completed' and match.winner=='A' %}winner{% endif %}">{{ match.score_a }}</div>
+                {% endif %}
+            </div>
+            <div class="vs-col">
+                <div class="vs-line"></div>
+                <div class="vs-text">VS</div>
+                <div class="vs-line"></div>
+            </div>
+            <div class="team-col">
+                <div class="team-name-big">{{ match.team_b }}</div>
+                {% if match.status == 'upcoming' %}
+                <div class="score-big dash">—</div>
+                {% else %}
+                <div class="score-big {% if match.status=='completed' and match.winner=='B' %}winner{% endif %}">{{ match.score_b }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="ticket-footer">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;">
+            <div class="ticket-info"><i class="fas fa-map-marker-alt"></i> {{ match.venue or 'Agnel Ground' }}</div>
+            <div class="ticket-info"><i class="fas fa-clock"></i> {{ match.scheduled_at }}</div>
+        </div>
+        {% if match.status == 'completed' %}
+        <span class="pts-chip green"><i class="fas fa-check-circle"></i> +{{ match.points_winner }} pts awarded</span>
+        {% else %}
+        <span class="pts-chip"><i class="fas fa-star"></i> Win = +{{ match.points_winner }} pts</span>
+        {% endif %}
+    </div>
+
+    <!-- Toggle button -->
+    <button class="toggle-edit-btn" id="btn-{{ match.id }}"
+            onclick="toggleEdit({{ match.id }})">
+        <i class="fas fa-pen"></i> Update Score
+    </button>
+
+    <!-- Edit panel -->
+    <div class="edit-panel" id="edit-{{ match.id }}">
+        <form method="POST" action="{{ url_for('admin_update_score', match_id=match.id) }}">
+            <div class="edit-grid">
+                <div>
+                    <label class="edit-label">{{ match.team_a }}</label>
+                    <input type="number" name="score_a" class="edit-input" value="{{ match.score_a }}" min="0">
+                </div>
+                <div>
+                    <label class="edit-label">{{ match.team_b }}</label>
+                    <input type="number" name="score_b" class="edit-input" value="{{ match.score_b }}" min="0">
+                </div>
+                <div>
+                    <label class="edit-label">Context</label>
+                    <input type="text" name="match_context" class="edit-input"
+                           value="{{ match.match_context or '' }}" placeholder="63', Q3…">
+                </div>
+                <div>
+                    <label class="edit-label">Status</label>
+                    <select name="status" class="edit-select" id="st-{{ match.id }}"
+                            onchange="toggleWinner({{ match.id }})">
+                        <option value="upcoming"  {% if match.status=='upcoming'  %}selected{% endif %}>Upcoming</option>
+                        <option value="live"      {% if match.status=='live'      %}selected{% endif %}>Live</option>
+                        <option value="completed" {% if match.status=='completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="winner-row-{{ match.id }}"
+                 style="margin-bottom:12px;{% if match.status != 'completed' %}display:none;{% endif %}">
+                <label class="edit-label">Winner</label>
+                <select name="winner" class="edit-select" style="max-width:240px;">
+                    <option value="">— select —</option>
+                    <option value="A"    {% if match.winner=='A'    %}selected{% endif %}>{{ match.team_a }}</option>
+                    <option value="B"    {% if match.winner=='B'    %}selected{% endif %}>{{ match.team_b }}</option>
+                    <option value="draw" {% if match.winner=='draw' %}selected{% endif %}>Draw 🤝</option>
+                </select>
+            </div>
+
+            <div class="edit-actions">
+                <button type="submit" class="topbar-btn btn-primary">
+                    <i class="fas fa-save"></i> Save Score
+                </button>
+                <button type="button" class="topbar-btn btn-ghost"
+                        onclick="toggleEdit({{ match.id }})">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endfor %}
+</div>
+
+{% else %}
+<div class="empty-match">
+    <i class="fas fa-futbol"></i>
+    <p style="font-size:15px;">No matches yet.</p>
+    <a href="{{ url_for('admin_create_match') }}" class="topbar-btn btn-primary" style="margin-top:12px;display:inline-flex;">
+        <i class="fas fa-plus"></i> Create First Match
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleEdit(id) {
+    const panel = document.getElementById('edit-' + id);
+    const btn   = document.getElementById('btn-'  + id);
+    const open  = panel.classList.toggle('open');
+    btn.classList.toggle('active', open);
+    btn.innerHTML = open
+        ? '<i class="fas fa-chevron-up"></i> Close'
+        : '<i class="fas fa-pen"></i> Update Score';
+}
+
+function toggleWinner(id) {
+    const val = document.getElementById('st-' + id).value;
+    const row = document.getElementById('winner-row-' + id);
+    if (row) row.style.display = val === 'completed' ? '' : 'none';
+}
+
+document.getElementById('filterTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-tab');
+    if (!btn) return;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const s = btn.dataset.status;
+    document.querySelectorAll('.match-ticket').forEach(card => {
+        card.style.display = (s === 'all' || card.dataset.status === s) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends 'admin/base.html' %}
+{% block title %}Export Data{% endblock %}
+{% block page_title %}Export Data{% endblock %}
+
+{% block extra_head %}
+<style>
+.export-card {
+    background: var(--card); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 24px;
+    transition: all .2s; display: flex; flex-direction: column; gap: 16px;
+}
+.export-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+.export-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+}
+.export-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.export-desc  { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+.export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.format-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+}
+.fmt-csv  { background: rgba(16,185,129,.1);  color: #059669; }
+.fmt-xlsx { background: rgba(59,130,246,.1);  color: #2563EB; }
+
+.filter-row {
+    display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+    background: var(--bg); padding: 16px; border-radius: 12px;
+    margin-bottom: 16px;
+}
+.filter-group { display: flex; flex-direction: column; gap: 5px; }
+.filter-label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.filter-control {
+    padding: 8px 12px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 13px; background: white;
+    font-family: 'DM Sans', sans-serif; color: var(--text);
+}
+.filter-control:focus { outline: none; border-color: var(--primary); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="alerts">{% for cat, msg in messages %}
+<div class="alert alert-{{ cat }}"><i class="fas fa-info-circle"></i> {{ msg }}</div>
+{% endfor %}</div>
+{% endif %}
+{% endwith %}
+
+<p style="font-size:14px;color:var(--text-muted);margin-bottom:24px;">
+    Download event registrations, user data, attendance records and more as CSV files.
+</p>
+
+<!-- Quick Exports -->
+<div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+    Quick Export
+</div>
+<div class="export-grid">
+
+    <!-- All Registrations -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(16,185,129,.1);color:#059669;">
+                <i class="fas fa-ticket"></i>
+            </div>
+            <div>
+                <div class="export-title">All Registrations</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export all event registrations with student details, payment status and attendance.</div>
+        <a href="{{ url_for('admin_export_csv', type='registrations') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+    <!-- All Users -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(59,130,246,.1);color:#2563EB;">
+                <i class="fas fa-users"></i>
+            </div>
+            <div>
+                <div class="export-title">Student List</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export all registered students with roll numbers, departments and points.</div>
+        <a href="{{ url_for('admin_export_csv', type='users') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+    <!-- Attendance -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(139,92,246,.1);color:#7C3AED;">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div>
+                <div class="export-title">Attendance Report</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export who attended which event, with timestamps and points awarded.</div>
+        <a href="{{ url_for('admin_export_csv', type='attendance') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+    <!-- Certificates -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(245,158,11,.1);color:#D97706;">
+                <i class="fas fa-award"></i>
+            </div>
+            <div>
+                <div class="export-title">Certificates Issued</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export all issued certificates with certificate IDs and issue dates.</div>
+        <a href="{{ url_for('admin_export_csv', type='certificates') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+    <!-- Points History -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(255,85,85,.1);color:var(--primary);">
+                <i class="fas fa-trophy"></i>
+            </div>
+            <div>
+                <div class="export-title">Points History</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export full points transaction history for all students.</div>
+        <a href="{{ url_for('admin_export_csv', type='points') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="export-card">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <div class="export-icon" style="background:rgba(255,215,0,.15);color:#B45309;">
+                <i class="fas fa-medal"></i>
+            </div>
+            <div>
+                <div class="export-title">Leaderboard</div>
+                <span class="format-badge fmt-csv">CSV</span>
+            </div>
+        </div>
+        <div class="export-desc">Export current leaderboard rankings with points and events attended.</div>
+        <a href="{{ url_for('admin_export_csv', type='leaderboard') }}" class="topbar-btn btn-success">
+            <i class="fas fa-download"></i> Download
+        </a>
+    </div>
+
+</div>
+
+<!-- Export by Specific Event -->
+<div style="font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">
+    Export by Event
+</div>
+<div class="card">
+    <div class="card-body" style="padding:24px;">
+        <form method="GET" action="{{ url_for('admin_export_event') }}">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label class="filter-label">Select Event</label>
+                    <select name="event_id" class="filter-control" style="min-width:260px;" required>
+                        <option value="">-- Choose an event --</option>
+                        {% for ev in events %}
+                        <option value="{{ ev.id }}">{{ ev.event_name }} ({{ ev.event_date.strftime('%d %b %Y') }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Data Type</label>
+                    <select name="data_type" class="filter-control">
+                        <option value="registrations">Registrations</option>
+                        <option value="attendance">Attendance Only</option>
+                        <option value="absent">Absent Students</option>
+                    </select>
+                </div>
+                <button type="submit" class="topbar-btn btn-primary" style="margin-bottom:0;">
+                    <i class="fas fa-download"></i> Export Event Data
+                </button>
+            </div>
+        </form>
+        <p style="font-size:12px;color:var(--text-muted);">
+            <i class="fas fa-info-circle"></i>
+            Exports include: Student Name, Roll No, Department, Email, Payment Status, Attendance Status.
+        </p>
+    </div>
+</div>
+
+{% endblock %}
